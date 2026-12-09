@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>elfdisco</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="icon" type="image/svg+xml" href="/giftlist/favicon.svg"/>
 <meta name="theme-color" content="#8d3350"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://lypbillwjaeghfpjrgnt.supabase.co" crossorigin>
@@ -353,7 +353,7 @@
 </head>
 <body>
   <div class="topbar">
-    <a class="brand" href="#/">elfdisco</a>
+    <a class="brand" href="/giftlist/">elfdisco</a>
     <span class="sp"></span>
     <span class="who" id="who"></span>
     <button class="iconbtn" id="themeBtn" title="Light / dark">◐</button>
@@ -385,6 +385,18 @@
   const CE = (()=>{ try{ const d=document.createElement("div"); d.contentEditable="plaintext-only"; return d.contentEditable==="plaintext-only"?"plaintext-only":"true"; }catch(_){ return "true"; } })();
   const esc = s => (s==null?"":String(s)).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const coinsHTML = n => n>0 ? '<span class="coins">'+Array.from({length:n}).map(()=>'<i class="coin"></i>').join('')+'</span>' : '<span style="color:var(--gold)">—</span>';
+  // addresses: /giftlist/ed/wishlist/ on the site; old #/ed/wishlist links are converted on arrival
+  const BASE = "/giftlist/";
+  const HASH_MODE = location.protocol === "file:";
+  const pathOf = rel => { rel=(rel||"").replace(/^\/+|\/+$/g,""); return HASH_MODE ? "#/"+rel : BASE+(rel?rel+"/":""); };
+  const fullUrl = rel => HASH_MODE ? location.href.split("#")[0]+pathOf(rel) : location.origin+pathOf(rel);
+  function go(rel, replace){
+    const to=pathOf(rel);
+    if(HASH_MODE){ if(location.hash===to) route(); else location.hash=to; return; }
+    history[replace?"replaceState":"pushState"]({}, "", to); window.scrollTo(0,0); route();
+  }
+  // words that can't be usernames, because they're (or may become) pages of the gift list itself
+  const RESERVED_USERNAMES = new Set(["signin","signup","setup","new","settings","account","admin","api","help","about","login","logout","links","giftlist"]);
   const slugify = s => (s||"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40) || "list";
   function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
   // Supabase queries are lazy: they only run once awaited/then'd. Every background save goes through here.
@@ -535,17 +547,24 @@
   }
   function renderAuthBtn(){
     const b=$("#authBtn"), who=$("#who");
-    if(session){ b.textContent="Sign out"; b.onclick=async()=>{ await sb.auth.signOut(); location.hash="#/"; };
+    if(session){ b.textContent="Sign out"; b.onclick=async()=>{ await sb.auth.signOut(); go(""); };
       who.textContent = profile ? ("@"+profile.username) : session.user.email;
-    } else { b.textContent="Sign in"; b.onclick=()=>{ location.hash="#/signin"; }; who.textContent=""; }
+    } else { b.textContent="Sign in"; b.onclick=()=>go("signin"); who.textContent=""; }
   }
 
   // ===================================================================
   //  ROUTER
   // ===================================================================
   function parseHash(){
-    let h = location.hash.replace(/^#\/?/,"");
-    const parts = h.split("/").filter(Boolean).map(decodeURIComponent);
+    let h;
+    if(HASH_MODE) h = location.hash.replace(/^#\/?/,"");
+    else {
+      if(/^#\//.test(location.hash)){   // old-style link: move it to the clean address and keep going
+        history.replaceState({}, "", pathOf(location.hash.slice(2)));
+      }
+      h = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : "";
+    }
+    const parts = h.split("/").filter(Boolean).map(x=>{ try{ return decodeURIComponent(x); }catch(_){ return x; } });
     if(parts.length===0) return {view:"home"};
     if(parts[0]==="signin") return {view:"signin"};
     if(parts[0]==="setup")  return {view:"setup"};
@@ -571,7 +590,7 @@
   // ===================================================================
   function notFound(msg){
     document.title="Not found · elfdisco";
-    app.innerHTML=`<div class="panel center"><h2>Not found</h2><p class="muted">${esc(msg)}</p><a class="btn ghost wide" href="#/">Go to elfdisco</a></div>`;
+    app.innerHTML=`<div class="panel center"><h2>Not found</h2><p class="muted">${esc(msg)}</p><a class="btn ghost wide" href="${pathOf("")}">Go to elfdisco</a></div>`;
   }
   function renderLanding(){
     app.innerHTML = `
@@ -581,7 +600,7 @@
         <div class="rule"></div>
         <div class="panel center">
           <p class="muted">Got a link to someone's list? Just open it. To make or edit your own list, sign in.</p>
-          <button class="btn wide" onclick="location.hash='#/signin'">Sign in or create a list</button>
+          <a class="btn wide" href="${pathOf("signin")}">Sign in or create a list</a>
         </div>
       </div>`;
   }
@@ -590,7 +609,7 @@
   async function renderUserLists(owner, note){
     const { data: lists } = await sb.from("lists").select("slug,title,subtitle")
       .eq("owner_id", owner.id).eq("is_archived", false).order("created_at");
-    const rows = (lists||[]).map(l=>{ const href=`#/${esc(owner.username)}/${esc(l.slug)}`; return `
+    const rows = (lists||[]).map(l=>{ const href=esc(pathOf(owner.username+"/"+l.slug)); return `
       <div class="listcard simple">
         <a class="b" href="${href}"><div class="lt">${esc(l.title)}</div>${l.subtitle?`<div class="ls">${esc(l.subtitle)}</div>`:""}</a>
         <a class="btn sm open" href="${href}">Open</a>
@@ -611,7 +630,7 @@
   }
 
   function renderSignin(){
-    if(session){ location.hash="#/"; return; }
+    if(session){ go("", true); return; }
     app.innerHTML = `
       <div class="panel">
         <h2>Sign in</h2>
@@ -629,7 +648,7 @@
       const done=busy($("#go"),"Signing in…");
       const { error } = await sb.auth.signInWithPassword({email,password});
       if(error){ done(); $("#er").textContent = /invalid login/i.test(error.message) ? "That email and password don't match." : error.message; }
-      else { location.hash="#/"; }
+      else { go("", true); }
     };
     $("#go").onclick = go;
     $("#pw").onkeydown = e=>{ if(e.key==="Enter") go(); };
@@ -653,6 +672,7 @@
       $("#er").textContent="";
       const display=$("#dn").value.trim(), username=slugify($("#un").value||$("#dn").value), email=$("#em").value.trim(), password=$("#pw").value;
       if(!display||!username||!email||password.length<8){ $("#er").textContent="Fill everything in; password needs 8+ characters."; return; }
+      if(RESERVED_USERNAMES.has(username)){ $("#er").textContent="That username isn't available. Try another."; return; }
       // remember desired profile until the session is ready
       localStorage.setItem("elfdisco.giftlist.pending", JSON.stringify({username, display}));
       const done=busy($("#go"),"Creating account…");
@@ -677,11 +697,12 @@
       $("#er").textContent="";
       const display_name=$("#dn").value.trim(), username=slugify($("#un").value||display_name);
       if(!display_name||!username){ $("#er").textContent="Name and username required."; return; }
+      if(RESERVED_USERNAMES.has(username)){ $("#er").textContent="That username isn't available. Try another."; return; }
       const done=busy($("#go"),"Saving…");
       const { error } = await sb.from("profiles").insert({id:session.user.id, username, display_name});
       if(error){ done(); $("#er").textContent = error.message.includes("duplicate")?"That username is taken.":error.message; return; }
       localStorage.removeItem("elfdisco.giftlist.pending");
-      await ensureProfile(); renderAuthBtn(); location.hash="#/";
+      await ensureProfile(); renderAuthBtn(); go("", true);
     };
   }
 
@@ -692,7 +713,7 @@
     const lists = await myLists(session.user.id);
     const live = lists.filter(l=>!l.is_archived);
     const arch = lists.filter(l=>l.is_archived);
-    const card = l=>{ const href=`#/${esc(profile.username)}/${esc(l.slug)}`; return `
+    const card = l=>{ const href=esc(pathOf(profile.username+"/"+l.slug)); return `
       <div class="listcard ${l.is_archived?'arch':''}">
         <a class="b" href="${href}"><div class="lt">${esc(l.title)}</div>${l.subtitle?`<div class="ls">${esc(l.subtitle)}</div>`:""}</a>
         <a class="btn sm open" href="${href}">Open</a>
@@ -717,7 +738,7 @@
       </div>`;
     $("#new").onclick = newListModal;
     app.querySelectorAll("[data-copy]").forEach(b=> b.onclick=()=>{
-      const url=location.origin+location.pathname+"#/"+b.dataset.copy;
+      const url=fullUrl(b.dataset.copy);
       navigator.clipboard.writeText(url).then(()=>toast("Link copied")).catch(()=>toast(url));
     });
     app.querySelectorAll("[data-dup]").forEach(b=> b.onclick=()=>{ busy(b,"Duplicating…"); duplicateList(b.dataset.dup); });
@@ -741,7 +762,7 @@
         if(!title){ m.querySelector("#er").textContent="Give it a title."; return; }
         const { data, error } = await sb.from("lists").insert({owner_id:session.user.id, slug, title, subtitle}).select().maybeSingle();
         if(error){ m.querySelector("#er").textContent = error.message.includes("duplicate")?"You already have a list with that link name.":error.message; return; }
-        await seedList(data.id); closeModal(); location.hash="#/"+profile.username+"/"+data.slug;
+        await seedList(data.id); closeModal(); go(profile.username+"/"+data.slug);
       };
     });
   }
@@ -1691,7 +1712,7 @@
       <hr style="border:none;border-top:1px solid var(--line);margin:16px 0"/>
       <label>Link name (the bit after your name in the address)</label>
       <input id="slug" value="${esc(l.slug)}"/>
-      <p class="muted" style="font-size:.82rem">Lives at /giftlist/#/${esc(state.owner.username)}/<b>${esc(l.slug)}</b></p>
+      <p class="muted" style="font-size:.82rem">Lives at elfdisco.com/giftlist/${esc(state.owner.username)}/<b>${esc(l.slug)}</b></p>
       <button class="btn sm" id="saveslug">Save link name</button>
       <hr style="border:none;border-top:1px solid var(--line);margin:16px 0"/>
       <label>Password (leave blank for none)</label><input id="pw" type="text" placeholder="set a password"/>
@@ -1743,7 +1764,7 @@
         const { error } = await sb.from("lists").update({slug:newSlug}).eq("id", l.id);
         if(error){ m.querySelector("#er").textContent = /duplicate/.test(error.message)?"You already have a list with that link name.":error.message; return; }
         l.slug=newSlug; state.slug=newSlug; closeModal(); toast("Link name updated.");
-        location.hash="#/"+state.owner.username+"/"+newSlug;
+        go(state.owner.username+"/"+newSlug, true);
       };
       m.querySelector("#savepw").onclick=async()=>{ const { error }=await sb.rpc("set_list_password",{p_list_id:l.id, p_password:m.querySelector("#pw").value});
         m.querySelector("#er").textContent=error?error.message:""; if(!error) toast("Password updated."); };
@@ -1755,7 +1776,7 @@
 
   // ---------- share ----------
   async function shareList(){
-    const url = location.origin + location.pathname + "#/" + state.owner.username + "/" + state.list.slug;
+    const url = fullUrl(state.owner.username + "/" + state.list.slug);
     const { data: hasPw } = await sb.rpc("list_has_password",{p_list_id:state.list.id});
     let text = `${state.owner.display_name} invited you to their gift list: ${url}`;
     if(hasPw) text += `\n(It's password protected — ask ${state.owner.display_name} for the password.)`;
@@ -1849,8 +1870,7 @@
           if(!error){ localStorage.removeItem("elfdisco.giftlist.pending"); await ensureProfile(); } }
       }
       renderAuthBtn();
-      const path = location.hash.replace(/^#\/?/,"").split("/")[0];
-      if(session && path==="signin"){ location.hash="#/"; return; }
+      if(session && parseHash().view==="signin"){ go("", true); return; }
       route();
     }, 0);
   });
@@ -1870,7 +1890,14 @@
     const { data } = await sb.auth.getSession();
     session=data.session; knownUid = session ? session.user.id : null;
     await ensureProfile(); renderAuthBtn();
-    window.addEventListener("hashchange", route);
+    window.addEventListener("hashchange", ()=>{ if(HASH_MODE || /^#\//.test(location.hash)) route(); });
+    window.addEventListener("popstate", route);
+    // in-app links navigate without a full page load
+    document.addEventListener("click", e=>{
+      const a=e.target.closest("a[href]"); if(!a || a.target==="_blank" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button!==0) return;
+      const href=a.getAttribute("href");
+      if(HASH_MODE ? href.startsWith("#/") : href.startsWith(BASE)){ e.preventDefault(); go(HASH_MODE ? href.slice(2) : href.slice(BASE.length)); }
+    });
     route();
   })();
 })();

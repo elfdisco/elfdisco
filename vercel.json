@@ -1,4 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "trailingSlash": true
+  "trailingSlash": true,
+  "rewrites": [
+    {
+      "source": "/giftlist/(.+)",
+      "destination": "/giftlist/index.html"
+    }
+  ]
 }
