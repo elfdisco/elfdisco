@@ -1,0 +1,42 @@
+name: ElfdiscoLinks
+options:
+  bundleIdPrefix: com.elfdisco
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    from: 2.55.0
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    from: 3.1.0
+targets:
+  ElfdiscoLinks:
+    type: application
+    platform: macOS
+    sources:
+      - path: ElfdiscoLinks
+    dependencies:
+      - package: Supabase
+        product: Supabase
+      - package: KeyboardShortcuts
+    settings:
+      base:
+        PRODUCT_NAME: "elfdisco Links"
+        PRODUCT_MODULE_NAME: ElfdiscoLinks
+        PRODUCT_BUNDLE_IDENTIFIER: com.elfdisco.links
+        INFOPLIST_FILE: ElfdiscoLinks/Info.plist
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Apple Development"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        DEAD_CODE_STRIPPING: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: YES

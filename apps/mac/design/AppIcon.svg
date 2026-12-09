@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a6405f"/><stop offset="1" stop-color="#6a233c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.28" cy="0.1" r="0.95">
+      <stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f5d995"/><stop offset="1" stop-color="#c8994c"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f6e4e9"/>
+    </linearGradient>
+    <filter id="sh" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#2a0b16" flood-opacity=".4"/>
+    </filter>
+    <filter id="outer" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity=".3"/>
+    </filter>
+    <!-- lower half of the overlap, in the links' own (unrotated) frame -->
+    <clipPath id="under"><rect x="420" y="512" width="190" height="160"/></clipPath>
+  </defs>
+  <g filter="url(#outer)">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#glow)"/>
+    <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="3"/>
+  </g>
+  <g filter="url(#sh)">
+    <g fill="none" stroke-width="84" transform="rotate(-45 512 512)">
+      <rect x="226" y="417" width="340" height="190" rx="95" stroke="url(#gold)"/>
+      <rect x="458" y="417" width="340" height="190" rx="95" stroke="url(#cream)"/>
+      <!-- gold passes back over the cream link at the lower crossing: interlocked -->
+      <rect x="226" y="417" width="340" height="190" rx="95" stroke="url(#gold)" clip-path="url(#under)"/>
+    </g>
+  </g>
+</svg>

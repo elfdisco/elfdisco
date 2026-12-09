@@ -382,6 +382,7 @@
     const custom=acct.plan.custom_slugs;
     const params=new URLSearchParams(location.search);
     const shared=params.get("url") || findUrl(params.get("text")) || findUrl(params.get("title")) || "";
+    const openId=params.get("open");   // from the Mac app: "Stats and Editing…"
     if(location.search) history.replaceState(null, "", location.pathname);
 
     app.innerHTML=`
@@ -453,6 +454,7 @@
     renderList();
     if(!shared && !matchMedia("(hover:none)").matches) u.focus();
     if(shared) (s||mk).focus();
+    if(openId && links.some(l=>l.id===openId)) openLink(openId);
   }
 
   function rowHtml(l, fresh){
