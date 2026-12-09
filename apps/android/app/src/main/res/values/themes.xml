@@ -1,0 +1,16 @@
+<resources>
+    <!-- Compose draws everything; these only set the window before the first frame. -->
+    <style name="Theme.Links" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <!-- The share sheet: a see-through window, so the sheet slides up over the app you shared from. -->
+    <style name="Theme.Links.Sheet" parent="Theme.Links">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

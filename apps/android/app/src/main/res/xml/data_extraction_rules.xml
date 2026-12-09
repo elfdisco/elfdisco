@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sign-in is encrypted with a key that never leaves this phone, so it's pointless (and unwanted)
+     to copy it to a backup or a new phone: you sign in again there. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="sharedpref" path="session.xml" /></cloud-backup>
+    <device-transfer><exclude domain="sharedpref" path="session.xml" /></device-transfer>
+</data-extraction-rules>

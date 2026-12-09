@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:rotation="-45" android:pivotX="54" android:pivotY="54">
+        <!-- gold link -->
+        <path android:strokeColor="#E3BD74" android:strokeWidth="7.3"
+            android:pathData="M37.3,45.7 H50.4 A8.3,8.3 0 0 1 50.4,62.3 H37.3 A8.3,8.3 0 0 1 37.3,45.7 Z" />
+        <!-- cream link -->
+        <path android:strokeColor="#FFF5F7" android:strokeWidth="7.3"
+            android:pathData="M57.6,45.7 H70.7 A8.3,8.3 0 0 1 70.7,62.3 H57.6 A8.3,8.3 0 0 1 57.6,45.7 Z" />
+        <!-- gold passes back over cream at the lower crossing, so they interlock -->
+        <group>
+            <clip-path android:pathData="M45.9,54 H62.6 V68 H45.9 Z" />
+            <path android:strokeColor="#E3BD74" android:strokeWidth="7.3"
+                android:pathData="M37.3,45.7 H50.4 A8.3,8.3 0 0 1 50.4,62.3 H37.3 A8.3,8.3 0 0 1 37.3,45.7 Z" />
+        </group>
+    </group>
+</vector>
