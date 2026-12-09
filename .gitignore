@@ -1,3 +1,5 @@
 .DS_Store
 giftlist/options/
 _shots/
+.vercel
+.env*

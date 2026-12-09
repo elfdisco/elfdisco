@@ -1,0 +1,5 @@
+# local-only design mockups and Mac clutter: never deploy
+giftlist/options/
+.DS_Store
+CNAME
+.env*
