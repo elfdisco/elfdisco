@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Links · elfdisco</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" type="image/svg+xml" href="/links/favicon.svg"/>
+<meta name="theme-color" content="#8d3350"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://lypbillwjaeghfpjrgnt.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("elfdisco.giftlist.theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<style>
+  /* same palette as the gift list: rose smoke (light) / ash (dark) */
+  :root{
+    --ink:#2b2420; --soft:#796f66; --card:#fffdfb; --line:#e7ddd3;
+    --claret:#8d3350; --claret-deep:#6f2640; --gold:#c89a4e; --teal:#2f6f63; --bad:#b04a3e;
+    --page:radial-gradient(90% 60% at 50% -10%,#f2e7ea 0%,rgba(242,231,234,0) 62%),linear-gradient(180deg,#ece7e8 0%,#e3dde0 100%);
+    --bar:rgba(255,255,255,.72); --sh:0 3px 10px rgba(80,50,40,.07);
+    --btn-ink:#fff; --head:var(--claret-deep); --field:#fff; --field-line:#d9cdc2;
+  }
+  @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+    --ink:#f0eef0; --soft:#9b9aa3; --card:#2d2e36; --line:#3c3d47;
+    --claret:#d06580; --claret-deep:#b84e6a; --gold:#e3bd74; --teal:#59a99a; --bad:#e08a7e;
+    --page:radial-gradient(100% 62% at 80% -16%,#2e2f38 0%,rgba(46,47,56,0) 62%),linear-gradient(180deg,#26272e 0%,#1e1f25 100%);
+    --bar:rgba(30,31,37,.72); --sh:0 3px 14px rgba(0,0,0,.45);
+    --btn-ink:#fff4f6; --head:var(--claret); --field:#24252c; --field-line:#44454f;
+  }}
+  html[data-theme="dark"]{
+    --ink:#f0eef0; --soft:#9b9aa3; --card:#2d2e36; --line:#3c3d47;
+    --claret:#d06580; --claret-deep:#b84e6a; --gold:#e3bd74; --teal:#59a99a; --bad:#e08a7e;
+    --page:radial-gradient(100% 62% at 80% -16%,#2e2f38 0%,rgba(46,47,56,0) 62%),linear-gradient(180deg,#26272e 0%,#1e1f25 100%);
+    --bar:rgba(30,31,37,.72); --sh:0 3px 14px rgba(0,0,0,.45);
+    --btn-ink:#fff4f6; --head:var(--claret); --field:#24252c; --field-line:#44454f;
+  }
+
+  *{box-sizing:border-box} html,body{margin:0}
+  body{font-family:"Inter",system-ui,sans-serif;color:var(--ink);font-size:16px;line-height:1.5;min-height:100vh;background:var(--page);background-attachment:fixed;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+  a{color:var(--claret)}
+  svg{display:block;flex:0 0 auto}
+  .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bar);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .topbar .brand{font-family:"Fraunces";font-weight:600;color:var(--claret-deep);text-decoration:none;font-size:1.05rem}
+  .topbar .sp{flex:1}
+  .iconbtn{background:none;border:1px solid var(--line);border-radius:9px;color:var(--soft);cursor:pointer;padding:6px 8px;font-size:.85rem;font-weight:600;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .iconbtn:hover{color:var(--ink)}
+  .wrap{max-width:680px;margin:0 auto;padding:28px 20px 90px}
+  h1.pt{font-family:"Fraunces";font-weight:600;color:var(--head);font-size:2.1rem;line-height:1.1;margin:0 0 16px;letter-spacing:-.01em}
+
+  .btn{font-family:inherit;font-weight:600;font-size:.95rem;background:var(--claret);color:var(--btn-ink);border:none;border-radius:10px;padding:11px 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  .btn:hover{background:var(--claret-deep)}
+  .btn.ghost{background:none;color:var(--claret);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--claret)}
+  .btn.wide{display:flex;width:100%;margin-top:10px}
+  .btn.danger{background:none;color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 45%,transparent)}
+  .btn.solid-danger{background:var(--bad);color:#fff}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.busy{opacity:.85;cursor:progress}
+  .bspin{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+  label{display:block;font-size:.82rem;color:var(--soft);margin:14px 0 5px;font-weight:600}
+  input{width:100%;font-family:inherit;font-size:1rem;color:var(--ink);background:var(--field);border:1px solid var(--field-line);border-radius:10px;padding:11px 12px;outline:none}
+  input:focus{border-color:var(--claret);box-shadow:0 0 0 1px var(--claret)}
+  input::placeholder{color:var(--soft);opacity:.75}
+  .err{color:var(--bad);font-size:.88rem;margin-top:8px}
+  .err:empty{display:none}
+  .muted{color:var(--soft)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:420px;margin:30px auto;box-shadow:var(--sh)}
+  .panel h2{font-family:"Fraunces";font-weight:600;color:var(--head);margin:.1em 0 .3em}
+
+  /* composer */
+  .composer{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--sh);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+  .composer .urlf{grid-column:1/-1;position:relative}
+  .composer .urlf input{height:50px;font-size:1.05rem;padding-right:50px}
+  .pastebtn{position:absolute;right:6px;top:7px;width:36px;height:36px;border-radius:8px;border:none;background:none;color:var(--soft);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .pastebtn:hover{color:var(--claret);background:color-mix(in srgb,var(--claret) 8%,transparent)}
+  .namef{display:flex;align-items:center;background:var(--field);border:1px solid var(--field-line);border-radius:10px;height:46px;padding-left:12px;min-width:0;cursor:text}
+  .namef .pre{color:var(--soft);white-space:nowrap;font-size:.95rem}
+  .namef input{border:none;background:none;box-shadow:none;height:100%;padding:0 12px 0 1px;min-width:0;border-radius:0 10px 10px 0}
+  .namef:focus-within{border-color:var(--claret);box-shadow:0 0 0 1px var(--claret)}
+  .composer .btn{height:46px;padding:0 24px}
+  .composer .err,.composer .sstat{grid-column:1/-1;margin:0 2px}
+  .composer.noname .btn{grid-column:1/-1}
+  .sstat{display:flex;align-items:center;gap:6px;font-size:.85rem;min-height:0}
+  .sstat:empty{display:none}
+  .sstat.ok{color:var(--teal)} .sstat.bad{color:var(--bad)}
+  .quota{color:var(--soft);font-size:.85rem;margin:10px 4px 0}
+
+  /* list */
+  .lhead{display:flex;align-items:center;gap:10px;margin:32px 0 12px}
+  .lhead h2{font-family:"Fraunces";font-weight:600;font-size:1.4rem;margin:0;color:var(--head)}
+  .lhead .n{color:var(--gold);font-weight:700;font-size:.8rem}
+  .lhead .ln{flex:1;height:1px;background:var(--line)}
+  .searchf{position:relative;margin:0 0 12px}
+  .searchf svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--soft)}
+  .searchf input{padding-left:38px;height:42px;font-size:.95rem}
+  .lk{position:relative;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 8px 11px 18px;margin-bottom:9px;box-shadow:var(--sh);cursor:pointer;transition:box-shadow .5s}
+  .lk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--claret);border-radius:13px 0 0 13px}
+  .lk.off::before{background:var(--line)}
+  .lk.off .m,.lk.off .cl{opacity:.6}
+  .lk.fresh{box-shadow:0 0 0 2px var(--gold),var(--sh)}
+  @media (hover:hover){ .lk:hover{border-color:color-mix(in srgb,var(--claret) 35%,var(--line))} }
+  .lk .m{flex:1;min-width:0}
+  .lk .su{font-weight:600;color:var(--claret);overflow-wrap:anywhere;line-height:1.3}
+  .lk .su .h{color:var(--soft);font-weight:500}
+  .lk .sub{color:var(--soft);font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .lk .sub .t{color:var(--ink)}
+  .tag{font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--soft);border:1px solid var(--line);border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+  .lk .cl{text-align:right;flex:0 0 auto;min-width:42px}
+  .lk .cl b{display:block;font-family:"Fraunces";font-size:1.15rem;line-height:1;color:var(--ink);font-weight:600}
+  .lk .cl span{font-size:.7rem;color:var(--soft)}
+  .cpy{flex:0 0 auto;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--soft);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .cpy:hover{color:var(--claret);border-color:var(--claret)}
+  .cpy.done{color:var(--teal);border-color:var(--teal)}
+  .empty{text-align:center;color:var(--soft);font-family:"Fraunces";font-style:italic;font-size:1.1rem;padding:36px 0}
+
+  /* sheet */
+  .scrim{position:fixed;inset:0;background:rgba(20,15,18,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:18px}
+  .modal{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px 22px;max-width:520px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3);max-height:90vh;overflow:auto;overscroll-behavior:contain}
+  .modal .x{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:9px;cursor:pointer;color:var(--soft);border:none;background:none;display:flex;align-items:center;justify-content:center}
+  .modal .x:hover{color:var(--ink)}
+  .mh{padding-right:34px}
+  .mh .su{font-family:"Fraunces";font-weight:600;font-size:1.4rem;line-height:1.2;color:var(--claret);overflow-wrap:anywhere}
+  .mh .su .h{color:var(--soft);font-weight:500}
+  .mh .tt{font-weight:600;margin-top:2px}
+  .mh .dest{display:block;color:var(--soft);font-size:.88rem;margin-top:3px;overflow-wrap:anywhere;text-decoration:none}
+  .mh .dest:hover{color:var(--claret);text-decoration:underline}
+  .acts{display:flex;gap:7px;margin:14px 0 4px;flex-wrap:wrap}
+  .acts button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 .84rem Inter,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 8px;cursor:pointer;white-space:nowrap}
+  .acts button:hover{border-color:var(--soft)}
+  .acts button.on{border-color:var(--claret);color:var(--claret);box-shadow:inset 0 0 0 1px var(--claret)}
+  .acts button.done{color:var(--teal);border-color:var(--teal)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:16px 0 12px}
+  .seg button{font:600 .8rem Inter,system-ui,sans-serif;color:var(--soft);background:none;border:none;padding:7px 12px;cursor:pointer}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.sel{background:var(--claret);color:var(--btn-ink)}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .nums div{background:var(--field);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+  .nums b{display:block;font-family:"Fraunces";font-size:1.7rem;line-height:1.1;font-weight:600}
+  .nums span{font-size:.76rem;color:var(--soft);font-weight:600}
+  .bars{display:flex;align-items:flex-end;gap:2px;height:86px;margin:16px 0 4px;padding-bottom:1px;border-bottom:1px solid var(--line)}
+  .bars i{flex:1 1 0;min-width:1px;background:var(--claret);border-radius:2px 2px 0 0;opacity:.85}
+  .bars i.z{background:var(--line);opacity:1;height:2px!important}
+  .axis{display:flex;justify-content:space-between;font-size:.72rem;color:var(--soft)}
+  .tops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+  .tops h4{margin:0 0 6px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .tops .r{position:relative;display:flex;justify-content:space-between;gap:8px;font-size:.86rem;padding:3px 6px;border-radius:5px;overflow:hidden}
+  .tops .r span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tops .r b{position:relative;font-weight:600}
+  .tops .r i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--claret) 13%,transparent)}
+  .foot{color:var(--soft);font-size:.8rem;margin-top:18px}
+  .nostats{color:var(--soft);font-family:"Fraunces";font-style:italic;text-align:center;padding:26px 0 8px}
+  .loading{display:flex;justify-content:center;padding:36px 0}
+  .spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--claret);animation:spin .8s linear infinite}
+  .spin{display:flex;flex-direction:column;align-items:center;gap:15px;padding:90px 0;color:var(--soft);font-family:"Fraunces";font-style:italic}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 4px;font-weight:600;cursor:pointer}
+  .switch input{position:absolute;opacity:0;width:1px;height:1px}
+  .switch .tr{position:relative;width:44px;height:26px;border-radius:13px;background:var(--line);transition:background .15s;flex:0 0 auto}
+  .switch .tr::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+  .switch input:checked+.tr{background:var(--teal)}
+  .switch input:checked+.tr::after{transform:translateX(18px)}
+  .switch input:focus-visible+.tr{box-shadow:0 0 0 2px var(--claret)}
+  .warnline{font-size:.85rem;color:var(--gold);margin-top:6px}
+  .warnline:empty{display:none}
+  .erow{display:flex;gap:10px;margin-top:18px}
+  .erow .btn{flex:1}
+  .delrow{border-top:1px solid var(--line);margin-top:20px;padding-top:14px;display:flex;justify-content:center}
+  .linkbtn{background:none;border:none;color:var(--bad);font:600 .88rem Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px}
+  .confirm{text-align:center;padding:10px 0 0}
+  .confirm p{margin:0 0 4px}
+  .qrbox{background:#fff;border-radius:14px;padding:14px;width:min(260px,100%);margin:18px auto 6px;border:1px solid var(--line)}
+  .qrbox svg{width:100%;height:auto}
+  .toast{pointer-events:none;position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--claret-deep);color:#fff;padding:11px 18px;border-radius:10px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:.92rem;max-width:calc(100vw - 32px);overflow-wrap:anywhere}
+
+  @media (max-width:560px){
+    .wrap{padding:20px 12px 80px}
+    h1.pt{font-size:1.8rem;margin-bottom:12px}
+    .topbar{padding:10px 12px}
+    .composer{grid-template-columns:1fr;padding:12px}
+    .composer .btn{width:100%}
+    .lk{padding:10px 6px 10px 16px;gap:8px}
+    .scrim{align-items:flex-end;padding:0}
+    .modal{border-radius:18px 18px 0 0;max-width:none;max-height:92vh;padding:18px 16px calc(20px + env(safe-area-inset-bottom));border-bottom:none}
+    .tops{grid-template-columns:1fr;gap:14px}
+    .acts button{padding:10px 4px;font-size:.8rem}
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="/links/">elfdisco</a>
+    <span class="sp"></span>
+    <button class="iconbtn" id="themeBtn" title="Light / dark" aria-label="Light / dark"></button>
+    <button class="iconbtn" id="authBtn" hidden></button>
+  </div>
+  <div id="app"><div class="spin"><div class="spinner"></div><span>one moment…</span></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  "use strict";
+  const SUPABASE_URL = "https://lypbillwjaeghfpjrgnt.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_E8x3dkAa6ewCg78hkrYT0w_S8K7mvb1";   // publishable: safe in the page
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const $ = (s, r) => (r||document).querySelector(s);
+  const app = $("#app");
+  const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const LOADING = `<div class="spin"><div class="spinner"></div><span>one moment…</span></div>`;
+
+  const _svg=(inner,w)=>`<svg width="${w||16}" height="${w||16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+  const ICON={
+    copy:_svg('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+    check:_svg('<polyline points="20 6 9 17 4 12"/>'),
+    x:_svg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'),
+    paste:_svg('<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',18),
+    qr:_svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>'),
+    pencil:_svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+    trash:_svg('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',15),
+    share:_svg('<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>'),
+    search:_svg('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>'),
+    download:_svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'),
+    back:_svg('<polyline points="15 18 9 12 15 6"/>'),
+    close:_svg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',20),
+    contrast:_svg('<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/>'),
+  };
+
+  let session=null, acct=null, domains={}, links=[], query="";
+
+  // ---------- small helpers ----------
+  function toast(msg){ document.querySelectorAll(".toast").forEach(t=>t.remove());
+    const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
+  function busy(btn, text){ const was=btn.innerHTML; btn.disabled=true; btn.classList.add("busy");
+    btn.innerHTML=`<span class="bspin"></span>${esc(text)}`; return ()=>{ btn.disabled=false; btn.classList.remove("busy"); btn.innerHTML=was; }; }
+  const timers={}; const debounced=(k,fn,ms)=>{ clearTimeout(timers[k]); timers[k]=setTimeout(fn,ms); };
+  const hostOf = l => domains[l.domain_id] || "elfdisco.com";
+  const shortUrl = l => `https://${hostOf(l)}/${l.slug}`;
+  const shortHtml = l => `<span class="h">${esc(hostOf(l))}/</span>${esc(l.slug)}`;
+  const prettyDest = d => d.replace(/^https?:\/\/(www\.)?/i,"").replace(/\/$/,"");
+  const fmtDate = (d, yr) => new Date(d).toLocaleDateString("en-GB", yr ? {day:"numeric",month:"short",year:"numeric"} : {day:"numeric",month:"short"});
+  const plural = (n, w) => `${n} ${w}${n===1?"":"s"}`;
+  const cleanSlug = v => v.toLowerCase().replace(/['’]/g,"").replace(/[\s_]+/g,"-");
+  const findUrl = t => { const m=String(t||"").match(/https?:\/\/[^\s<>"']+/i); return m ? m[0] : ""; };
+  const defaultHost = () => (acct && acct.domains && acct.domains[0] && acct.domains[0].hostname) || "elfdisco.com";
+
+  async function copyText(text){
+    try{ await navigator.clipboard.writeText(text); return true; }
+    catch(_){
+      const ta=document.createElement("textarea"); ta.value=text; ta.setAttribute("readonly","");
+      ta.style.cssText="position:fixed;top:0;left:0;opacity:0"; document.body.appendChild(ta); ta.select();
+      let ok=false; try{ ok=document.execCommand("copy"); }catch(_){}
+      ta.remove(); return ok;
+    }
+  }
+  function flashDone(btn, label){
+    const was=btn.innerHTML; btn.classList.add("done"); btn.innerHTML=ICON.check+(label?`<span>${label}</span>`:"");
+    setTimeout(()=>{ btn.classList.remove("done"); btn.innerHTML=was; }, 1600);
+  }
+
+  // live "is this name free?" check, shared by the composer and the edit form
+  function slugChecker(input, statusEl, link){
+    let seq=0, ok=true;
+    const show=(cls,html)=>{ statusEl.className="sstat"+(cls?" "+cls:""); statusEl.innerHTML=html||""; };
+    const run=()=>{
+      const v=input.value.trim(), my=++seq;
+      if(!v || (link && v===link.slug)){ ok=true; show(); return; }
+      debounced("slug", async ()=>{
+        const { data, error } = await sb.rpc("shortlink_slug_status", { p_slug:v, p_except: link ? link.id : null });
+        if(my!==seq) return;
+        if(error){ ok=true; show(); return; }   // the server checks again on save
+        ok=!!data.ok;
+        show(ok?"ok":"bad", (ok?ICON.check:ICON.x)+`<span>${esc(ok?"Available":data.message)}</span>`);
+      }, 260);
+    };
+    input.addEventListener("input", ()=>{
+      const c=cleanSlug(input.value);
+      if(c!==input.value){ const p=input.selectionStart; input.value=c; try{ input.setSelectionRange(p,p); }catch(_){} }
+      run();
+    });
+    return { get ok(){ return ok; }, reset(){ seq++; ok=true; show(); } };
+  }
+
+  // ---------- modal / bottom sheet ----------
+  function modal(html, after){
+    closeModal();
+    const scrim=document.createElement("div"); scrim.className="scrim"; scrim.id="scrim";
+    scrim.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><button class="x" id="mx" aria-label="Close">${ICON.close}</button><div id="mbody">${html}</div></div>`;
+    document.body.appendChild(scrim);
+    scrim.addEventListener("mousedown", e=>{ if(e.target===scrim) closeModal(); });
+    $("#mx").onclick=closeModal;
+    document.body.style.overflow="hidden";
+    if(after) after($("#mbody"));
+  }
+  function closeModal(){ const s=$("#scrim"); if(s){ s.remove(); document.body.style.overflow=""; } }
+  window.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
+
+  // ---------- theme (same setting as the gift list) ----------
+  $("#themeBtn").innerHTML=ICON.contrast;
+  $("#themeBtn").onclick=()=>{
+    const cur=document.documentElement.getAttribute("data-theme");
+    const next= cur==="auto" ? "light" : cur==="light" ? "dark" : "auto";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("elfdisco.giftlist.theme", next);
+  };
+
+  function renderAuthBtn(){
+    const b=$("#authBtn"); b.hidden=!session;
+    if(session){ b.textContent="Sign out"; b.onclick=async()=>{ await sb.auth.signOut(); }; }
+  }
+
+  // ===================================================================
+  //  PAGES
+  // ===================================================================
+  function renderSignin(){
+    app.innerHTML=`
+      <div class="panel">
+        <h2>Sign in</h2>
+        <label for="em">Email</label><input id="em" type="email" autocomplete="email"/>
+        <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"/>
+        <div class="err" id="er"></div>
+        <button class="btn wide" id="go">Sign in</button>
+      </div>`;
+    const go=async()=>{
+      $("#er").textContent="";
+      const email=$("#em").value.trim(), password=$("#pw").value;
+      if(!email||!password){ $("#er").textContent="Enter your email and password."; return; }
+      const done=busy($("#go"),"Signing in…");
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if(error){ done(); $("#er").textContent = /invalid login/i.test(error.message) ? "That email and password don't match." : error.message; }
+    };
+    $("#go").onclick=go;
+    $("#pw").onkeydown=e=>{ if(e.key==="Enter") go(); };
+    $("#em").onkeydown=e=>{ if(e.key==="Enter") $("#pw").focus(); };
+  }
+
+  function renderNoAccess(){
+    app.innerHTML=`
+      <div class="panel">
+        <h2>Not switched on</h2>
+        <p class="muted" style="margin:0">Short links aren't available for ${esc(session.user.email)}.</p>
+        <a class="btn ghost wide" href="/giftlist/">Go to the gift list</a>
+      </div>`;
+  }
+
+  function renderLoadError(msg){
+    app.innerHTML=`
+      <div class="panel">
+        <h2>Couldn't load your links</h2>
+        <p class="muted" style="margin:0">${esc(msg||"Check your connection.")}</p>
+        <button class="btn wide" id="retry">Try again</button>
+      </div>`;
+    $("#retry").onclick=load;
+  }
+
+  async function load(){
+    renderAuthBtn();
+    if(!session){ renderSignin(); return; }
+    app.innerHTML=LOADING;
+    const [a, d, l] = await Promise.all([
+      sb.rpc("shortlink_account"),
+      sb.from("short_domains").select("id,hostname"),
+      sb.from("short_links").select("*").order("created_at", { ascending:false }).limit(5000),
+    ]);
+    const err = a.error || d.error || l.error;
+    if(err){ console.error(err); renderLoadError(err.message); return; }
+    acct=a.data;
+    if(!acct || !acct.plan){ renderNoAccess(); return; }
+    domains=Object.fromEntries((d.data||[]).map(x=>[x.id, x.hostname]));
+    links=l.data||[];
+    renderMain();
+  }
+
+  // ---------- main page ----------
+  function quotaText(){
+    const lim=acct.plan.links_per_month; if(lim==null) return "";
+    const left=Math.max(0, lim-acct.links_this_month);
+    return left ? `${plural(left,"link")} left this month` : `This month's ${lim} links are used up`;
+  }
+
+  function renderMain(){
+    const custom=acct.plan.custom_slugs;
+    const params=new URLSearchParams(location.search);
+    const shared=params.get("url") || findUrl(params.get("text")) || findUrl(params.get("title")) || "";
+    if(location.search) history.replaceState(null, "", location.pathname);
+
+    app.innerHTML=`
+      <div class="wrap">
+        <h1 class="pt">Links</h1>
+        <div class="composer${custom?"":" noname"}">
+          <div class="urlf">
+            <input id="u" type="text" inputmode="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Paste a link" aria-label="Link to shorten" value="${esc(shared)}"/>
+            ${navigator.clipboard && navigator.clipboard.readText ? `<button class="pastebtn" id="paste" type="button" title="Paste" aria-label="Paste">${ICON.paste}</button>` : ""}
+          </div>
+          ${custom ? `<div class="namef" id="nf"><span class="pre">${esc(defaultHost())}/</span><input id="s" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="random" aria-label="Link name" maxlength="64"/></div>` : ""}
+          <button class="btn" id="mk">Shorten</button>
+          <div class="sstat" id="ss"></div>
+          <div class="err" id="cer"></div>
+        </div>
+        <div class="quota" id="quota">${esc(quotaText())}</div>
+        <div class="lhead"><h2>Your links</h2><span class="n" id="cnt"></span><span class="ln"></span></div>
+        <div class="searchf" id="sf" hidden>${ICON.search}<input id="q" type="search" placeholder="Search" aria-label="Search links" autocomplete="off"/></div>
+        <div id="list"></div>
+      </div>`;
+
+    const u=$("#u"), s=$("#s"), mk=$("#mk");
+    const checker = s ? slugChecker(s, $("#ss"), null) : null;
+    if(s) $("#nf").onclick=e=>{ if(e.target!==s) s.focus(); };
+    const paste=$("#paste");
+    if(paste) paste.onclick=async()=>{
+      try{ const t=(await navigator.clipboard.readText()).trim(); if(t){ u.value=findUrl(t)||t; $("#cer").textContent=""; (s||mk).focus(); } }
+      catch(_){ u.focus(); toast("Paste isn't allowed here: press and hold the box instead."); }
+    };
+    u.addEventListener("input", ()=>{ $("#cer").textContent=""; });
+    u.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); create(); } };
+    if(s) s.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); create(); } };
+    mk.onclick=create;
+
+    async function create(){
+      const cer=$("#cer"); cer.textContent="";
+      const dest=u.value.trim();
+      if(!dest){ cer.textContent="Paste a link first."; u.focus(); return; }
+      const slug=s ? s.value.trim() : "";
+      if(slug && checker && !checker.ok){ s.focus(); return; }
+      const done=busy(mk, "Shortening…");
+      // ask for the clipboard now, inside the tap (Safari refuses later), and fill it once the link exists
+      let deliver, fail; const textP=new Promise((res,rej)=>{ deliver=res; fail=rej; }); textP.catch(()=>{});
+      let wrote=Promise.resolve(false);
+      try{ if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write)
+        wrote=navigator.clipboard.write([new ClipboardItem({ "text/plain": textP.then(t=>new Blob([t],{type:"text/plain"})) })]).then(()=>true, ()=>false);
+      }catch(_){}
+      const { data, error } = await sb.rpc("shortlink_create", { p_destination:dest, p_slug: slug || null });
+      done();
+      if(error){ fail(error); cer.textContent=error.message; return; }
+      const url=shortUrl(data); deliver(url);
+      let ok=await wrote; if(!ok) ok=await copyText(url);
+      links.unshift(data); acct.links_this_month++;
+      u.value=""; if(s){ s.value=""; checker.reset(); }
+      $("#quota").textContent=quotaText();
+      renderList(data.id);
+      toast(ok ? `Copied ${hostOf(data)}/${data.slug}` : `Made ${hostOf(data)}/${data.slug}`);
+    }
+
+    $("#q").addEventListener("input", e=>{ query=e.target.value; renderList(); });
+    $("#list").addEventListener("click", async e=>{
+      const c=e.target.closest("[data-copy]");
+      const row=e.target.closest(".lk"); if(!row) return;
+      const l=links.find(x=>x.id===row.dataset.id); if(!l) return;
+      if(c){ e.stopPropagation(); if(await copyText(shortUrl(l))){ flashDone(c); toast(`Copied ${hostOf(l)}/${l.slug}`); } return; }
+      openLink(l.id);
+    });
+    $("#list").addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.classList.contains("lk")){ e.preventDefault(); openLink(e.target.dataset.id); } });
+    renderList();
+    if(!shared && !matchMedia("(hover:none)").matches) u.focus();
+    if(shared) (s||mk).focus();
+  }
+
+  function rowHtml(l, fresh){
+    const sub = (l.title ? `<span class="t">${esc(l.title)}</span> · ` : "") + esc(prettyDest(l.destination));
+    return `<div class="lk${l.is_active?"":" off"}${fresh?" fresh":""}" data-id="${l.id}" tabindex="0">
+      <div class="m"><div class="su">${shortHtml(l)}${l.is_active?"":`<span class="tag">Off</span>`}</div><div class="sub">${sub}</div></div>
+      <div class="cl"><b>${l.click_count}</b><span>${l.click_count===1?"click":"clicks"}</span></div>
+      <button class="cpy" data-copy title="Copy" aria-label="Copy ${esc(hostOf(l))}/${esc(l.slug)}">${ICON.copy}</button>
+    </div>`;
+  }
+
+  function renderList(freshId){
+    const list=$("#list"); if(!list) return;
+    const f=query.trim().toLowerCase();
+    const shown = f ? links.filter(l=>[l.slug,l.title||"",l.destination].join(" ").toLowerCase().includes(f)) : links;
+    $("#cnt").textContent = links.length ? String(links.length) : "";
+    $("#sf").hidden = links.length<=6 && !f;
+    if(!links.length){ list.innerHTML=`<div class="empty">Nothing shortened yet</div>`; return; }
+    if(!shown.length){ list.innerHTML=`<div class="empty">No links match “${esc(query.trim())}”</div>`; return; }
+    list.innerHTML=shown.map(l=>rowHtml(l, l.id===freshId)).join("");
+    if(freshId){ setTimeout(()=>{ const r=list.querySelector(".fresh"); if(r) r.classList.remove("fresh"); }, 2600); }
+  }
+
+  // ===================================================================
+  //  ONE LINK: stats, edit, QR
+  // ===================================================================
+  function openLink(id){
+    let l=links.find(x=>x.id===id); if(!l) return;
+    let days=30;
+    const canShare=!!navigator.share && matchMedia("(hover:none)").matches;
+    const ranges=[[7,"7 days"],[30,"30 days"],[365,"1 year"]].filter(r=>r[0]<=Math.max(7, acct.plan.analytics_days));
+
+    const head=()=>`
+      <div class="mh">
+        <div class="su">${shortHtml(l)}${l.is_active?"":`<span class="tag">Off</span>`}</div>
+        ${l.title?`<div class="tt">${esc(l.title)}</div>`:""}
+        <a class="dest" href="${esc(l.destination)}" target="_blank" rel="noopener noreferrer">${esc(prettyDest(l.destination))}</a>
+      </div>
+      <div class="acts">
+        <button id="aCopy">${ICON.copy}<span>Copy</span></button>
+        ${canShare?`<button id="aShare">${ICON.share}<span>Share</span></button>`:""}
+        <button id="aQr">${ICON.qr}<span>QR code</span></button>
+        <button id="aEdit">${ICON.pencil}<span>Edit</span></button>
+      </div>
+      <div id="view"></div>`;
+
+    modal(head(), body=>{
+      wireHead(body);
+      showStats();
+    });
+
+    function wireHead(body){
+      $("#aCopy",body).onclick=async e=>{ const b=e.currentTarget; if(await copyText(shortUrl(l))) flashDone(b,"Copied"); };
+      if($("#aShare",body)) $("#aShare",body).onclick=()=>navigator.share({ url:shortUrl(l), title:l.title||undefined }).catch(()=>{});
+      $("#aQr",body).onclick=()=> $("#aQr").classList.contains("on") ? showStats() : showQr();
+      $("#aEdit",body).onclick=()=> $("#aEdit").classList.contains("on") ? showStats() : showEdit();
+    }
+    function redrawHead(){ const b=$("#mbody"); if(!b) return; b.innerHTML=head(); wireHead(b); }
+    function mark(which){ ["aQr","aEdit"].forEach(k=>{ const b=$("#"+k); if(b) b.classList.toggle("on", k===which); }); }
+
+    // ---- stats ----
+    async function showStats(){
+      mark(null);
+      const v=$("#view"); if(!v) return;
+      v.innerHTML=`<div class="loading"><div class="spinner"></div></div>`;
+      // fetch the link too, so its click count is current (it may have been clicked since the page loaded)
+      const [{ data, error }, fresh] = await Promise.all([
+        sb.rpc("shortlink_stats", { p_id:l.id, p_days:days }),
+        sb.from("short_links").select("*").eq("id", l.id).maybeSingle(),
+      ]);
+      if(fresh.data){ l=fresh.data; const i=links.findIndex(x=>x.id===l.id); if(i>=0 && links[i].click_count!==l.click_count){ links[i]=l; renderList(); } }
+      if(!$("#view") || $("#aEdit").classList.contains("on") || $("#aQr").classList.contains("on")) return;
+      if(error){ v.innerHTML=`<div class="err">${esc(error.message)}</div>`; return; }
+      const seg=`<div class="seg">${ranges.map(r=>`<button data-d="${r[0]}" class="${r[0]===days?"sel":""}">${r[1]}</button>`).join("")}</div>`;
+      const made=`<div class="foot">Made ${fmtDate(l.created_at,true)}${l.last_clicked_at?` · last click ${fmtDate(l.last_clicked_at,true)}`:""} · ${plural(l.click_count,"click")} in total</div>`;
+      let inner;
+      if(!data.total && !data.previews){
+        inner=`<div class="nostats">No clicks in this time</div>`;
+      } else {
+        // a year of days is too thin to read: group into weeks
+        let pts=data.daily.map(x=>({ day:x.day, n:x.clicks }));
+        if(pts.length>60){ const w=[]; for(let i=pts.length; i>0; i-=7){ const g=pts.slice(Math.max(0,i-7), i); w.unshift({ day:g[0].day, n:g.reduce((a,b)=>a+b.n,0), wk:true }); } pts=w; }
+        const max=Math.max(1, ...pts.map(p=>p.n));
+        const bars=pts.map(p=>`<i class="${p.n?"":"z"}" style="height:${Math.max(4, Math.round(p.n/max*100))}%" title="${p.wk?"Week of ":""}${fmtDate(p.day)}: ${plural(p.n,"click")}"></i>`).join("");
+        const names = (()=>{ try{ return new Intl.DisplayNames(["en-GB"], { type:"region" }); }catch(_){ return null; } })();
+        const label = (kind,k) => kind==="countries" ? (k==="??" ? "Unknown" : (names && names.of(k)) || k)
+                                : kind==="referrers" ? (k==="direct" ? "Direct or app" : k)
+                                : k.charAt(0).toUpperCase()+k.slice(1);
+        const top=(kind,title)=>{ const rows=data[kind]||[]; if(!rows.length) return "";
+          const m=Math.max(...rows.map(r=>r.n));
+          return `<div><h4>${title}</h4>${rows.slice(0,6).map(r=>`<div class="r"><i style="width:${Math.round(r.n/m*100)}%"></i><span>${esc(label(kind,r.k))}</span><b>${r.n}</b></div>`).join("")}</div>`; };
+        inner=`
+          <div class="nums">
+            <div><b>${data.total}</b><span>Clicks</span></div>
+            <div><b>${data.unique}</b><span>Visitors</span></div>
+            <div><b>${data.previews}</b><span>App previews</span></div>
+          </div>
+          ${data.total?`<div class="bars">${bars}</div><div class="axis"><span>${fmtDate(pts[0].day)}</span><span>Today</span></div>
+          <div class="tops">${top("countries","Countries")}${top("referrers","Sources")}${top("devices","Devices")}</div>`:""}`;
+      }
+      v.innerHTML=seg+inner+made;
+      v.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{ days=+b.dataset.d; showStats(); });
+    }
+
+    // ---- edit ----
+    function showEdit(){
+      mark("aEdit");
+      const custom=acct.plan.custom_slugs;
+      $("#view").innerHTML=`
+        <label for="eDest">Goes to</label>
+        <input id="eDest" type="text" inputmode="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(l.destination)}"/>
+        ${custom?`<label for="eSlug">Name</label>
+        <div class="namef" id="eNf"><span class="pre">${esc(hostOf(l))}/</span><input id="eSlug" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64" value="${esc(l.slug)}"/></div>
+        <div class="sstat" id="eSs" style="margin-top:6px"></div>
+        <div class="warnline" id="eWarn"></div>`:""}
+        <label for="eTitle">Label</label>
+        <input id="eTitle" type="text" maxlength="200" placeholder="Only you see this" value="${esc(l.title||"")}"/>
+        <label class="switch"><span>Link is on</span><input id="eOn" type="checkbox" ${l.is_active?"checked":""}/><span class="tr"></span></label>
+        <div class="err" id="eEr"></div>
+        <div class="erow"><button class="btn ghost" id="eCancel">Cancel</button><button class="btn" id="eSave">Save</button></div>
+        <div class="delrow"><button class="linkbtn" id="eDel">${ICON.trash}Delete link</button></div>`;
+      const es=$("#eSlug");
+      const checker = es ? slugChecker(es, $("#eSs"), l) : null;
+      if(es){
+        $("#eNf").onclick=e=>{ if(e.target!==es) es.focus(); };
+        es.addEventListener("input", ()=>{ $("#eWarn").textContent = (es.value.trim()!==l.slug && l.click_count>0) ? `${hostOf(l)}/${l.slug} will stop working.` : ""; });
+      }
+      $("#eCancel").onclick=showStats;
+      $("#eDel").onclick=showDelete;
+      $("#eSave").onclick=async()=>{
+        $("#eEr").textContent="";
+        const dest=$("#eDest").value.trim(), slug=es?es.value.trim():l.slug, title=$("#eTitle").value.trim(), on=$("#eOn").checked;
+        if(es && checker && !checker.ok){ es.focus(); return; }
+        const p={ p_id:l.id };
+        if(dest!==l.destination) p.p_destination=dest;
+        if(slug!==l.slug) p.p_slug=slug;
+        if(title!==(l.title||"")) p.p_title=title;
+        if(on!==l.is_active) p.p_is_active=on;
+        if(Object.keys(p).length===1){ showStats(); return; }
+        const done=busy($("#eSave"),"Saving…");
+        const { data, error } = await sb.rpc("shortlink_update", p);
+        if(error){ done(); $("#eEr").textContent=error.message; return; }
+        const i=links.findIndex(x=>x.id===l.id); links[i]=data; l=data;
+        renderList(); redrawHead(); showStats(); toast("Saved");
+      };
+    }
+
+    function showDelete(){
+      mark("aEdit");
+      $("#view").innerHTML=`
+        <div class="confirm">
+          <p><b>Delete ${esc(hostOf(l))}/${esc(l.slug)}?</b></p>
+          <p class="muted">It stops working straight away and its stats go with it.</p>
+          <div class="erow"><button class="btn ghost" id="dNo">Keep it</button><button class="btn solid-danger" id="dYes">Delete</button></div>
+        </div>`;
+      $("#dNo").onclick=showEdit;
+      $("#dYes").onclick=async()=>{
+        const done=busy($("#dYes"),"Deleting…");
+        const { error, count } = await sb.from("short_links").delete({ count:"exact" }).eq("id", l.id);
+        if(error || !count){ done(); toast("Couldn't delete: "+(error?error.message:"not found")); return; }
+        links=links.filter(x=>x.id!==l.id);
+        closeModal(); renderList(); toast(`Deleted ${hostOf(l)}/${l.slug}`);
+      };
+    }
+
+    // ---- QR code ----
+    async function showQr(){
+      mark("aQr");
+      const v=$("#view"); v.innerHTML=`<div class="loading"><div class="spinner"></div></div>`;
+      try{ await loadQrLib(); }catch(_){ v.innerHTML=`<div class="err">Couldn't load the QR code maker.</div>`; return; }
+      if(!$("#aQr") || !$("#aQr").classList.contains("on")) return;
+      const q=qrcode(0,"M"); q.addData(shortUrl(l)); q.make();
+      const n=q.getModuleCount(), pad=2, size=n+pad*2;
+      let d=""; for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) d+=`M${c+pad} ${r+pad}h1v1h-1z`;
+      v.innerHTML=`
+        <div class="qrbox"><svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code for ${esc(hostOf(l))}/${esc(l.slug)}"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#2b2420"/></svg></div>
+        <div class="erow"><button class="btn ghost" id="qBack">${ICON.back}Back</button><button class="btn" id="qDl">${ICON.download}Save image</button></div>`;
+      $("#qBack").onclick=showStats;
+      $("#qDl").onclick=()=>{
+        const px=16, cv=document.createElement("canvas"); cv.width=cv.height=size*px;
+        const g=cv.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,cv.width,cv.height); g.fillStyle="#2b2420";
+        for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) g.fillRect((c+pad)*px,(r+pad)*px,px,px);
+        cv.toBlob(async blob=>{
+          const name=`${l.slug}-qr.png`, file=new File([blob], name, { type:"image/png" });
+          if(navigator.canShare && matchMedia("(hover:none)").matches && navigator.canShare({ files:[file] })){
+            try{ await navigator.share({ files:[file] }); return; }catch(e){ if(e && e.name==="AbortError") return; }
+          }
+          const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+          setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        }, "image/png");
+      };
+    }
+  }
+
+  let qrLib;
+  function loadQrLib(){
+    if(window.qrcode) return Promise.resolve();
+    return qrLib || (qrLib=new Promise((res,rej)=>{
+      const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";
+      s.onload=res; s.onerror=()=>{ qrLib=null; rej(); }; document.head.appendChild(s);
+    }));
+  }
+
+  // ===================================================================
+  //  BOOT: redraw only when the signed-in person changes
+  //  (Supabase also fires on token refresh when the tab regains focus)
+  // ===================================================================
+  // coming back to the tab: quietly bring click counts up to date
+  document.addEventListener("visibilitychange", async ()=>{
+    if(document.visibilityState!=="visible" || !session || !$("#list") || $("#scrim")) return;
+    const { data } = await sb.from("short_links").select("*").order("created_at", { ascending:false }).limit(5000);
+    if(data && !$("#scrim")){ links=data; renderList(); }
+  });
+
+  let knownUid;
+  sb.auth.onAuthStateChange((evt, s)=>{
+    session=s;
+    const uid = s ? s.user.id : null;
+    if(uid===knownUid) return;
+    knownUid=uid;
+    setTimeout(()=>{ closeModal(); load(); }, 0);
+  });
+})();
+</script>
+</body>
+</html>

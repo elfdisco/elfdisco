@@ -3,3 +3,4 @@ giftlist/options/
 _shots/
 .vercel
 .env*
+node_modules/

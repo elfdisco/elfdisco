@@ -1,10 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "trailingSlash": true,
+  "regions": ["dub1"],
+  "proxy": {
+    "entrypoint": "proxy.js",
+    "matcher": ["/:slug([A-Za-z0-9-]{1,64})", "/:slug([A-Za-z0-9-]{1,64})/"]
+  },
+  "redirects": [
+    { "source": "/giftlist", "destination": "/giftlist/", "permanent": true },
+    { "source": "/links", "destination": "/links/", "permanent": true },
+    { "source": "/:app(giftlist|links)/((?:[^/]+/)*[^/.]+)", "destination": "/:app/$2/", "permanent": true }
+  ],
   "rewrites": [
-    {
-      "source": "/giftlist/(.+)",
-      "destination": "/giftlist/index.html"
-    }
+    { "source": "/giftlist/(.+)", "destination": "/giftlist/index.html" }
+  ],
+  "crons": [
+    { "path": "/api/ping", "schedule": "17 6 * * *" }
   ]
 }

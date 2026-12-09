@@ -3,3 +3,6 @@ giftlist/options/
 .DS_Store
 CNAME
 .env*
+supabase/
+giftlist/supabase/
+node_modules/
