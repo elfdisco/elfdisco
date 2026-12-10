@@ -28,7 +28,8 @@ struct PanelView: View {
             case .starting: ProgressView().controlSize(.small).frame(maxWidth: .infinity, minHeight: 120)
             case .signedOut: SignInView(model: model)
             case .noAccess: NoAccessView(model: model, actions: actions)
-            case .failed(let msg): FailedView(message: msg, model: model, actions: actions)
+            case .offline: FailedView(title: "Waiting for a connection", message: "Your links will appear as soon as elfdisco can be reached.", model: model, actions: actions)
+            case .failed(let msg): FailedView(title: "Couldn't load your links", message: msg, model: model, actions: actions)
             case .ready: ReadyView(state: state, model: model, actions: actions)
             }
         }
@@ -325,12 +326,13 @@ private struct NoAccessView: View {
 }
 
 private struct FailedView: View {
+    let title: String
     let message: String
     let model: AppModel
     let actions: PanelActions
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Couldn't load your links").font(.headline)
+            Text(title).font(.headline)
             Text(message).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Try Again") { Task { await model.refresh() } }.keyboardShortcut(.defaultAction)

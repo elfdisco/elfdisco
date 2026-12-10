@@ -93,7 +93,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         else if !popover.isShown && detachedPanel?.isVisible != true { state.error = nil }
         state.openCount += 1
         Task { await prefillFromClipboard(skip: link != nil) }
-        Task { if model.status == .ready { await model.refresh() } }   // fresh click counts
+        Task { if model.status == .ready || model.status == .offline { await model.refresh() } }   // fresh click counts
 
         NSApp.activate()
         if let button = item.button, iconFrame != nil {
@@ -172,6 +172,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         switch model.status {
         case .ready: break
         case .starting: return
+        case .offline:
+            // try once more right now (the network may just have come back), then carry on
+            Task {
+                await model.refresh()
+                if model.status == .ready { shortenClipboard() }
+                else { hud.show("Can't reach elfdisco", detail: "Check your connection and try again.", kind: .failure, below: iconFrame) }
+            }
+            return
         default: showPanel(); return
         }
         guard let link = Clipboard.readLink() else {

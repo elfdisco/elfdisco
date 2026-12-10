@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import Network
 import ServiceManagement
 import Supabase
 
@@ -8,7 +9,7 @@ import Supabase
 final class AppModel {
     static let shared = AppModel()
 
-    enum Status: Equatable { case starting, signedOut, noAccess, ready, failed(String) }
+    enum Status: Equatable { case starting, signedOut, noAccess, ready, offline, failed(String) }
 
     let api = LinksAPI()
     private(set) var status: Status = .starting
@@ -23,6 +24,7 @@ final class AppModel {
 
     private init() {
         Task { await watchSignIn() }
+        watchConnectivity()
     }
 
     // MARK: sign-in
@@ -64,9 +66,35 @@ final class AppModel {
             account = acct; hosts = doms; recents = recent
             status = (acct?.plan?.canShorten == true) ? .ready : .noAccess
         } catch {
-            if (try? await api.client.auth.session) == nil { status = .signedOut; clear(); return }
-            if status != .ready { status = .failed(LinksError(error).message) }   // keep what's shown if a background refresh fails
+            // Signed out only if the stored sign-in is really gone (the server rejected it and the
+            // library deleted it). Failing to *reach* the server, e.g. at startup before Wi-Fi is up,
+            // leaves it in place: show "offline" and try again when the network comes back.
+            if api.client.auth.currentSession == nil { status = .signedOut; clear(); return }
+            if status != .ready { status = .offline }   // keep what's shown if a background refresh fails
         }
+    }
+
+    // MARK: reconnecting
+
+    private let network = NWPathMonitor()
+
+    /// Retry whenever the network comes back or the Mac wakes, if we couldn't load before.
+    private func watchConnectivity() {
+        network.pathUpdateHandler = { path in
+            guard path.status == .satisfied else { return }
+            Task { @MainActor in await AppModel.shared.retryIfOffline() }
+        }
+        network.start(queue: .global(qos: .utility))
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(3))   // Wi-Fi takes a moment to rejoin after sleep
+                await AppModel.shared.retryIfOffline()
+            }
+        }
+    }
+
+    func retryIfOffline() async {
+        if status == .offline { await refresh() }
     }
 
     var defaultHost: String {
@@ -88,6 +116,7 @@ final class AppModel {
         switch status {
         case .signedOut: throw LinksError.signedOut
         case .noAccess: throw LinksError(message: "Short links aren't switched on for this account.")
+        case .offline: throw LinksError(message: "Can't reach elfdisco. Check your connection.")
         default: break
         }
         let name = name?.trimmingCharacters(in: .whitespaces).nilIfEmpty
