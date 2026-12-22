@@ -263,7 +263,9 @@ end $$;
 
 -- ---------- public functions (the API every client uses) ----------
 
--- what the signed-in account can do, and how much of this month's allowance is used
+-- what the signed-in account can do, and how much of this month's allowance is used.
+-- links_per_month is the limit that actually applies (an admin cap overrides the plan's);
+-- "blocked" says why new links can't be made right now, if they can't (see admin.sql).
 create or replace function public.shortlink_account()
 returns json language plpgsql stable security definer set search_path = public as $$
 declare pl public.plans; used int;
@@ -271,8 +273,9 @@ begin
   if auth.uid() is null then return null; end if;
   pl := private.current_plan(auth.uid());
   if pl.id is null then return json_build_object('plan', null); end if;
+  pl.links_per_month := private.monthly_cap(auth.uid(), pl);
   select count(*) into used from public.short_links where owner_id = auth.uid() and created_at >= date_trunc('month', now());
-  return json_build_object('plan', row_to_json(pl), 'links_this_month', used,
+  return json_build_object('plan', row_to_json(pl), 'links_this_month', used, 'blocked', private.account_block(auth.uid()),
     'domains', (select coalesce(json_agg(json_build_object('hostname', hostname, 'is_default', is_default) order by is_default desc, hostname), '[]')
                   from public.short_domains where owner_id is null or (owner_id = auth.uid() and pl.custom_domains)));
 end $$;
@@ -297,9 +300,15 @@ begin
   if uid is null then raise exception 'Sign in first.' using errcode = 'P0001'; end if;
   pl := private.current_plan(uid);
   if pl.id is null or not pl.can_shorten then raise exception 'Short links aren''t enabled for this account.' using errcode = 'P0001'; end if;
+  prob := private.account_block(uid);
+  if prob is not null then raise exception '%', prob using errcode = 'P0001'; end if;
+  pl.links_per_month := private.monthly_cap(uid, pl);
   if pl.links_per_month is not null then
     select count(*) into used from public.short_links where owner_id = uid and created_at >= date_trunc('month', now());
-    if used >= pl.links_per_month then raise exception 'You''ve used this month''s % links.', pl.links_per_month using errcode = 'P0001'; end if;
+    if used >= pl.links_per_month then
+      raise exception '%', case when pl.links_per_month = 0 then 'Making new links isn''t available for this account.'
+                                else format('You''ve used this month''s %s links.', pl.links_per_month) end using errcode = 'P0001';
+    end if;
   end if;
   dest := private.normalize_destination(p_destination);
   if dest is null then raise exception 'That doesn''t look like a web address.' using errcode = 'P0001'; end if;
@@ -385,7 +394,8 @@ declare l public.short_links; ua text := coalesce(p_user_agent, ''); bot boolean
 begin
   select sl.* into l from public.short_links sl join public.short_domains d on d.id = sl.domain_id
    where d.hostname = lower(regexp_replace(coalesce(p_host,''), '^www\.', '')) and sl.slug = lower(coalesce(p_slug,''))
-     and sl.is_active and (sl.expires_at is null or sl.expires_at > now());
+     and sl.is_active and (sl.expires_at is null or sl.expires_at > now())
+     and not exists (select 1 from private.account_controls c where c.user_id = sl.owner_id and c.links_suspended);
   if l.id is null then return; end if;
 
   bot := ua = '' or ua ~* '(bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|slack|skype|linkedin|embedly|quora|pinterest|vkshare|curl|wget|python-requests|headless|monitor)';

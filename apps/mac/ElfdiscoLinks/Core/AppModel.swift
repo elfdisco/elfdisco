@@ -21,6 +21,7 @@ final class AppModel {
     var justMade: UUID?
 
     static let recentCount = 8
+    private var lastSeenSent: Date?
 
     private init() {
         Task { await watchSignIn() }
@@ -65,6 +66,10 @@ final class AppModel {
             let (acct, doms, recent) = try await (a, d, r)
             account = acct; hosts = doms; recents = recent
             status = (acct?.plan?.canShorten == true) ? .ready : .noAccess
+            if lastSeenSent.map({ Date().timeIntervalSince($0) > 30 * 60 }) ?? true {
+                lastSeenSent = Date()
+                Task { await api.recordSeen() }
+            }
         } catch {
             // Signed out only if the stored sign-in is really gone (the server rejected it and the
             // library deleted it). Failing to *reach* the server, e.g. at startup before Wi-Fi is up,

@@ -150,6 +150,12 @@ final class LinksAPI: Sendable {
         } catch { throw LinksError(error) }
     }
 
+    /// Tells the admin page this account used the Mac app. Failures don't matter.
+    func recordSeen() async {
+        struct Params: Encodable { let p_app: String }
+        _ = try? await client.rpc("record_seen", params: Params(p_app: "mac")).execute()
+    }
+
     func slugStatus(_ slug: String) async throws -> SlugStatus {
         struct Params: Encodable { let p_slug: String }
         do { return try await client.rpc("shortlink_slug_status", params: Params(p_slug: slug)).execute().value }

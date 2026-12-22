@@ -655,7 +655,15 @@
     $("#su").onclick = ()=> renderSignup();
   }
 
-  function renderSignup(){
+  async function renderSignup(){
+    app.innerHTML = LOADING;
+    const { data: st } = await sb.rpc("site_status");
+    if(st && st.signups_open === false){
+      app.innerHTML = `<div class="panel"><h2>Sign-ups are closed</h2><p class="muted" style="margin:0">New accounts can't be made at the moment. You can still view anyone's list with its link.</p>
+        <button class="btn ghost wide" id="bk">Back to sign in</button></div>`;
+      $("#bk").onclick = renderSignin;
+      return;
+    }
     app.innerHTML = `
       <div class="panel">
         <h2>Create your account</h2>
@@ -676,8 +684,8 @@
       // remember desired profile until the session is ready
       localStorage.setItem("elfdisco.giftlist.pending", JSON.stringify({username, display}));
       const done=busy($("#go"),"Creating account…");
-      const { data, error } = await sb.auth.signUp({email,password});
-      if(error){ done(); $("#er").textContent=error.message; return; }
+      const { data, error } = await sb.auth.signUp({email, password, options:{ data:{ signup_app:"giftlist" } }});
+      if(error){ done(); $("#er").textContent = /database error saving new user/i.test(error.message) ? "Sign-ups are closed at the moment." : error.message; return; }
       if(!data.session){ app.innerHTML=`<div class="panel center"><h2>Check your email</h2><p class="muted">Confirm your address, then come back and sign in.</p></div>`; }
       // if a session is returned (email confirmation off), onAuthStateChange handles the rest
     };
@@ -1855,6 +1863,14 @@
   // Only redraw when the signed-in person actually changes (sign in / sign out).
   // Supabase also fires this when a tab regains focus and quietly refreshes the session;
   // redrawing then would reset the page to the top for no reason.
+  // tells the admin page this account used the gift list (at most every 30 minutes; never blocks anything)
+  function noteVisit(){
+    if(!session) return;
+    const k="elfdisco.seen.giftlist."+session.user.id, t=+localStorage.getItem(k)||0;
+    if(Date.now()-t < 30*60e3) return;
+    localStorage.setItem(k, String(Date.now()));
+    sb.rpc("record_seen", { p_app:"giftlist" }).then(()=>{}, ()=>{});
+  }
   let knownUid;   // undefined until the first load has run
   sb.auth.onAuthStateChange((evt, s)=>{
     const uid = s ? s.user.id : null;
@@ -1869,7 +1885,7 @@
         if(pend){ const { error }=await sb.from("profiles").insert({id:session.user.id, username:pend.username, display_name:pend.display});
           if(!error){ localStorage.removeItem("elfdisco.giftlist.pending"); await ensureProfile(); } }
       }
-      renderAuthBtn();
+      renderAuthBtn(); noteVisit();
       if(session && parseHash().view==="signin"){ go("", true); return; }
       route();
     }, 0);
@@ -1889,7 +1905,7 @@
   (async ()=>{
     const { data } = await sb.auth.getSession();
     session=data.session; knownUid = session ? session.user.id : null;
-    await ensureProfile(); renderAuthBtn();
+    await ensureProfile(); renderAuthBtn(); noteVisit();
     window.addEventListener("hashchange", ()=>{ if(HASH_MODE || /^#\//.test(location.hash)) route(); });
     window.addEventListener("popstate", route);
     // in-app links navigate without a full page load

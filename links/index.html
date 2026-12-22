@@ -353,6 +353,15 @@
     $("#retry").onclick=load;
   }
 
+  // tells the admin page this account used the links dashboard (at most every 30 minutes; never blocks anything)
+  function noteVisit(){
+    if(!session) return;
+    const k="elfdisco.seen.links."+session.user.id, t=+localStorage.getItem(k)||0;
+    if(Date.now()-t < 30*60e3) return;
+    localStorage.setItem(k, String(Date.now()));
+    sb.rpc("record_seen", { p_app:"links" }).then(()=>{}, ()=>{});
+  }
+
   async function load(){
     renderAuthBtn();
     if(!session){ renderSignin(); return; }
@@ -365,6 +374,7 @@
     const err = a.error || d.error || l.error;
     if(err){ console.error(err); renderLoadError(err.message); return; }
     acct=a.data;
+    noteVisit();
     if(!acct || !acct.plan){ renderNoAccess(); return; }
     domains=Object.fromEntries((d.data||[]).map(x=>[x.id, x.hostname]));
     links=l.data||[];
@@ -373,6 +383,7 @@
 
   // ---------- main page ----------
   function quotaText(){
+    if(acct.blocked) return acct.blocked;
     const lim=acct.plan.links_per_month; if(lim==null) return "";
     const left=Math.max(0, lim-acct.links_this_month);
     return left ? `${plural(left,"link")} left this month` : `This month's ${lim} links are used up`;

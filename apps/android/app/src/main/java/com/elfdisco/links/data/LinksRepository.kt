@@ -59,6 +59,7 @@ class LinksRepository(context: Context, private val scope: CoroutineScope) {
     }
 
     private val _state = MutableStateFlow(State())
+    private var lastSeenSent = 0L
     val state: StateFlow<State> = _state.asStateFlow()
 
     init {
@@ -99,6 +100,11 @@ class LinksRepository(context: Context, private val scope: CoroutineScope) {
             val account = a.await()
             val hosts = d.await().associate { it.id to it.hostname }
             val recents = r.await()
+            if (System.currentTimeMillis() - lastSeenSent > 30 * 60_000L) {
+                lastSeenSent = System.currentTimeMillis()
+                // tells the admin page this account used the Android app; failures don't matter
+                scope.launch { runCatching { client.postgrest.rpc("record_seen", buildJsonObject { put("p_app", "android") }) } }
+            }
             _state.update {
                 it.copy(account = account, hosts = hosts, recents = recents,
                     status = if (account?.plan?.canShorten == true) Status.Ready else Status.NoAccess)
