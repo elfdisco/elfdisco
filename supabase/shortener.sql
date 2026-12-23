@@ -75,7 +75,7 @@ select w, 'site' from unnest(array[
   'download','downloads','mac','android','ios','static','assets','public','images','img','css','js','fonts','media',
   'files','uploads','cdn','www','mail','email','webmail','smtp','root','new','edit','create','shorten','short','qr',
   'stats','analytics','report','abuse','robots','sitemap','favicon','manifest','well-known','vercel','index','home',
-  'test','dev','staging','preview','elfdisco','null','undefined'
+  'test','dev','staging','preview','elfdisco','null','undefined','icon-auto','iconauto'
 ]) w
 union all
 select w, 'kept for future site routes' from unnest(array['a','b','c','g','l','p','r','s','u','go','to','x']) w

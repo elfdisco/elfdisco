@@ -6,7 +6,7 @@ const SUPABASE_URL = 'https://lypbillwjaeghfpjrgnt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_E8x3dkAa6ewCg78hkrYT0w_S8K7mvb1'; // publishable: safe in the open
 
 // real top-level folders of the site: never worth a database lookup
-const SITE_PATHS = new Set(['giftlist', 'links', 'admin', 'api']);
+const SITE_PATHS = new Set(['giftlist', 'links', 'admin', 'icon-auto', 'api']);
 const SLUG = /^\/([A-Za-z0-9-]{1,64})\/?$/;
 
 // preview and local hosts behave like the main domain

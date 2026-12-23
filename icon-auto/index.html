@@ -51,13 +51,6 @@
 
   /* preview */
   .stage{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);overflow:hidden;position:sticky;top:60px;align-self:start;z-index:5}
-  @media (max-width:800px){
-    .stage{top:54px}
-    .canvwrap{min-height:200px!important;padding:16px!important}
-    #preview{width:180px;height:180px}
-    .wrap{padding-top:16px}
-    h1.pt{font-size:1.6rem} .lede{margin-bottom:14px}
-  }
   .canvwrap{position:relative;display:flex;align-items:center;justify-content:center;min-height:360px;padding:34px;background-size:22px 22px;background-position:0 0,0 11px,11px -11px,-11px 0}
   .canvwrap.bg-dark{background:#15151a}
   .canvwrap.bg-light{background:#eceaf0}
@@ -108,6 +101,17 @@
   .sizesel button.on{border-color:var(--claret);color:var(--claret)}
   .mini{font-size:.76rem;color:var(--soft);margin:12px 2px 0;line-height:1.45}
   .hidden{display:none!important}
+
+  /* phone: the preview stays in view while you scroll the settings, so keep it compact */
+  @media (max-width:800px){
+    .stage{top:54px}
+    .canvwrap{min-height:0;padding:14px}
+    #preview{width:170px;height:170px}
+    .stagebar{flex-wrap:nowrap;padding:8px 10px}
+    .srcinfo{display:none}
+    .wrap{padding-top:16px}
+    h1.pt{font-size:1.6rem} .lede{margin-bottom:14px;font-size:.95rem}
+  }
 </style>
 </head>
 <body>
