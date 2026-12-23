@@ -63,3 +63,4 @@ exported from the page. The Mac and Android apps are checked against these with
 - `rim_prototype.sh` — the original ImageMagick proof of the recipe (args: src out floor peak rim blur dir).
 - `test/` — the fixture and expected outputs above.
 - `scratch/` (link, private) — throwaway comparison renders. `scratch/mz_subtle_cmp.png` is the approved look.
+- Native ports of this recipe: `apps/iconauto/mac/IconAuto/Core/Renderer.swift` (checked by `apps/iconauto/mac/test.sh`) and `apps/iconauto/android/app/src/main/java/com/elfdisco/iconauto/core/Renderer.kt` (checked by `./gradlew :app:testDebugUnitTest`). Change all three together and re-run both checks.
