@@ -1,5 +1,6 @@
 # local-only design mockups and Mac clutter: never deploy
 giftlist/options/
+icon-auto/design/
 .DS_Store
 CNAME
 .env*

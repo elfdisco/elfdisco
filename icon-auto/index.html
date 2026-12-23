@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>IconAuto · elfdisco</title>
+<meta name="robots" content="noindex"/>
+<meta name="theme-color" content="#8d3350"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("elfdisco.giftlist.theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<style>
+  :root{
+    --ink:#2b2420; --soft:#796f66; --card:#fffdfb; --line:#e7ddd3;
+    --claret:#8d3350; --claret-deep:#6f2640; --gold:#c89a4e; --teal:#2f6f63; --bad:#b04a3e;
+    --page:radial-gradient(90% 60% at 50% -10%,#f2e7ea 0%,rgba(242,231,234,0) 62%),linear-gradient(180deg,#ece7e8 0%,#e3dde0 100%);
+    --bar:rgba(255,255,255,.72); --sh:0 3px 10px rgba(80,50,40,.07);
+    --btn-ink:#fff; --head:var(--claret-deep); --field:#fff; --field-line:#d9cdc2;
+  }
+  @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+    --ink:#f0eef0; --soft:#9b9aa3; --card:#2d2e36; --line:#3c3d47;
+    --claret:#d06580; --claret-deep:#b84e6a; --gold:#e3bd74; --teal:#59a99a; --bad:#e08a7e;
+    --page:radial-gradient(100% 62% at 80% -16%,#2e2f38 0%,rgba(46,47,56,0) 62%),linear-gradient(180deg,#26272e 0%,#1e1f25 100%);
+    --bar:rgba(30,31,37,.72); --sh:0 3px 14px rgba(0,0,0,.45);
+    --btn-ink:#fff4f6; --head:var(--claret); --field:#24252c; --field-line:#44454f;
+  }}
+  html[data-theme="dark"]{
+    --ink:#f0eef0; --soft:#9b9aa3; --card:#2d2e36; --line:#3c3d47;
+    --claret:#d06580; --claret-deep:#b84e6a; --gold:#e3bd74; --teal:#59a99a; --bad:#e08a7e;
+    --page:radial-gradient(100% 62% at 80% -16%,#2e2f38 0%,rgba(46,47,56,0) 62%),linear-gradient(180deg,#26272e 0%,#1e1f25 100%);
+    --bar:rgba(30,31,37,.72); --sh:0 3px 14px rgba(0,0,0,.45);
+    --btn-ink:#fff4f6; --head:var(--claret); --field:#24252c; --field-line:#44454f;
+  }
+
+  *{box-sizing:border-box} html,body{margin:0}
+  body{font-family:"Inter",system-ui,sans-serif;color:var(--ink);font-size:16px;line-height:1.5;min-height:100vh;background:var(--page);background-attachment:fixed;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+  a{color:var(--claret)}
+  svg{display:block;flex:0 0 auto}
+  .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bar);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .topbar .brand{font-family:"Fraunces";font-weight:600;color:var(--claret-deep);text-decoration:none;font-size:1.05rem}
+  .topbar .sp{flex:1}
+  .iconbtn{background:none;border:1px solid var(--line);border-radius:9px;color:var(--soft);cursor:pointer;padding:6px 8px;font-size:.85rem;font-weight:600;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .iconbtn:hover{color:var(--ink)}
+
+  .wrap{max-width:1000px;margin:0 auto;padding:24px 18px 110px}
+  h1.pt{font-family:"Fraunces";font-weight:600;color:var(--head);font-size:2rem;line-height:1.1;margin:0 0 4px;letter-spacing:-.01em}
+  .lede{color:var(--soft);margin:0 0 22px;max-width:60ch}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+  @media (max-width:800px){ .layout{grid-template-columns:1fr} }
+
+  /* preview */
+  .stage{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);overflow:hidden;position:sticky;top:60px;align-self:start;z-index:5}
+  @media (max-width:800px){
+    .stage{top:54px}
+    .canvwrap{min-height:200px!important;padding:16px!important}
+    #preview{width:180px;height:180px}
+    .wrap{padding-top:16px}
+    h1.pt{font-size:1.6rem} .lede{margin-bottom:14px}
+  }
+  .canvwrap{position:relative;display:flex;align-items:center;justify-content:center;min-height:360px;padding:34px;background-size:22px 22px;background-position:0 0,0 11px,11px -11px,-11px 0}
+  .canvwrap.bg-dark{background:#15151a}
+  .canvwrap.bg-light{background:#eceaf0}
+  .canvwrap.bg-grad{background:linear-gradient(145deg,#4b6cb7,#182848)}
+  .canvwrap.bg-checker{background-color:#cfcbd6;background-image:linear-gradient(45deg,#a9a4b4 25%,transparent 25%),linear-gradient(-45deg,#a9a4b4 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#a9a4b4 75%),linear-gradient(-45deg,transparent 75%,#a9a4b4 75%)}
+  #preview{width:300px;height:300px;max-width:72vw;max-height:72vw;image-rendering:auto}
+  .dropnote{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#c9c6d2;text-align:center;padding:24px;pointer-events:none}
+  .canvwrap.bg-light .dropnote,.canvwrap.bg-checker .dropnote{color:#55505e}
+  .canvwrap.drag{outline:2px dashed var(--claret);outline-offset:-10px}
+
+  .stagebar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .swatches{display:flex;gap:6px}
+  .sw{width:26px;height:26px;border-radius:7px;border:2px solid transparent;cursor:pointer}
+  .sw.on{border-color:var(--claret)}
+  .sw.dark{background:#15151a}.sw.light{background:#eceaf0}.sw.grad{background:linear-gradient(145deg,#4b6cb7,#182848)}.sw.checker{background:conic-gradient(#a9a4b4 25%,#cfcbd6 0 50%,#a9a4b4 0 75%,#cfcbd6 0)}
+  .stagebar .sp{flex:1}
+  .srcinfo{font-size:.76rem;color:var(--soft);font-variant-numeric:tabular-nums;margin-left:4px}
+
+  /* controls */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 20px;box-shadow:var(--sh)}
+  .panel h2{font-family:"Fraunces";font-weight:600;color:var(--head);font-size:1.1rem;margin:2px 0 2px}
+  .seg{display:flex;background:var(--field);border:1px solid var(--field-line);border-radius:10px;padding:3px;margin:10px 0 4px}
+  .seg button{flex:1;border:none;background:none;font:600 .86rem Inter,sans-serif;color:var(--soft);padding:8px 6px;border-radius:7px;cursor:pointer}
+  .seg button.on{background:var(--claret);color:var(--btn-ink)}
+  .modehint{font-size:.78rem;color:var(--soft);margin:6px 2px 2px;min-height:1.1em}
+
+  .grp{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  .grp:first-of-type{border-top:none;padding-top:0}
+  .grp>.gh{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--gold);margin:2px 0 6px}
+  .ctl{margin:9px 0}
+  .ctl .lab{display:flex;justify-content:space-between;font-size:.82rem;color:var(--soft);font-weight:600;margin-bottom:3px}
+  .ctl .lab b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--claret);margin:0}
+  .segline{display:flex;gap:6px}
+  .segline button{flex:1;border:1px solid var(--field-line);background:var(--field);color:var(--soft);font:600 .82rem Inter,sans-serif;padding:7px;border-radius:8px;cursor:pointer}
+  .segline button.on{border-color:var(--claret);color:var(--claret)}
+
+  .btn{font-family:inherit;font-weight:600;font-size:.95rem;background:var(--claret);color:var(--btn-ink);border:none;border-radius:10px;padding:11px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  .btn:hover{background:var(--claret-deep)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:none;color:var(--claret);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--claret);background:none}
+  .btn.wide{display:flex;width:100%}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row>*{flex:1}
+  .sizesel{display:flex;gap:6px;margin-top:10px}
+  .sizesel button{flex:1;border:1px solid var(--field-line);background:var(--field);color:var(--soft);font:600 .82rem Inter,sans-serif;padding:8px;border-radius:8px;cursor:pointer}
+  .sizesel button.on{border-color:var(--claret);color:var(--claret)}
+  .mini{font-size:.76rem;color:var(--soft);margin:12px 2px 0;line-height:1.45}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="/">elfdisco</a>
+    <span class="sp"></span>
+    <button class="iconbtn" id="themeBtn" title="Light / dark" aria-label="Light / dark"></button>
+  </div>
+
+  <div class="wrap">
+    <h1 class="pt">IconAuto</h1>
+    <p class="lede">Drop in an app icon and IconAuto fits it, adds a soft edge light and a grounding shadow so it reads cleanly on Android, and can resize it to the right proportions for a macOS dock icon. Everything happens in your browser — nothing is uploaded.</p>
+
+    <div class="layout">
+      <!-- preview -->
+      <div class="stage">
+        <div class="canvwrap bg-dark" id="canvwrap">
+          <canvas id="preview" width="300" height="300"></canvas>
+          <div class="dropnote" id="dropnote">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div>Drop a PNG here, or tap to choose</div>
+          </div>
+        </div>
+        <div class="stagebar">
+          <div class="swatches" id="swatches">
+            <div class="sw dark on" data-bg="dark" title="Dark"></div>
+            <div class="sw light" data-bg="light" title="Light"></div>
+            <div class="sw grad" data-bg="grad" title="Wallpaper"></div>
+            <div class="sw checker" data-bg="checker" title="Transparency"></div>
+          </div>
+          <span class="srcinfo" id="srcinfo"></span>
+          <span class="sp"></span>
+          <button class="iconbtn" id="openBtn">Open image…</button>
+        </div>
+      </div>
+
+      <!-- controls -->
+      <div class="panel" id="controls">
+        <h2>Settings</h2>
+        <div class="seg" id="modeSeg">
+          <button data-mode="web" class="on">Android / Web</button>
+          <button data-mode="mac">macOS</button>
+        </div>
+        <div class="modehint" id="modehint"></div>
+
+        <div class="grp">
+          <div class="gh">Layout</div>
+          <div class="ctl">
+            <div class="lab"><span>Icon size</span><b id="v_size"></b></div>
+            <input type="range" id="size" min="0.60" max="1.00" step="0.001">
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="gh">Edge light</div>
+          <div class="ctl">
+            <div class="lab"><span>Brightness</span><b id="v_bright"></b></div>
+            <input type="range" id="bright" min="0" max="0.7" step="0.01">
+          </div>
+          <div class="ctl">
+            <div class="lab"><span>Evenness (lit corners)</span><b id="v_even"></b></div>
+            <input type="range" id="even" min="0" max="1" step="0.01">
+          </div>
+          <div class="ctl">
+            <div class="lab"><span>Direction</span></div>
+            <div class="segline" id="dirSeg">
+              <button data-dir="top" class="on">From top</button>
+              <button data-dir="diagonal">Diagonal</button>
+            </div>
+          </div>
+          <div class="ctl">
+            <div class="lab"><span>Thickness</span><b id="v_thick"></b></div>
+            <input type="range" id="thick" min="0.002" max="0.03" step="0.001">
+          </div>
+          <div class="ctl">
+            <div class="lab"><span>Softness</span><b id="v_soft"></b></div>
+            <input type="range" id="soft" min="0" max="0.02" step="0.001">
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="gh">Shadow</div>
+          <div class="ctl">
+            <div class="lab"><span>Strength</span><b id="v_shop"></b></div>
+            <input type="range" id="shop" min="0" max="0.6" step="0.01">
+          </div>
+          <div class="ctl">
+            <div class="lab"><span>Blur</span><b id="v_shbl"></b></div>
+            <input type="range" id="shbl" min="0" max="0.08" step="0.002">
+          </div>
+          <div class="ctl">
+            <div class="lab"><span>Drop</span><b id="v_shoff"></b></div>
+            <input type="range" id="shoff" min="0" max="0.04" step="0.002">
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn ghost" id="resetBtn">Reset</button>
+        </div>
+        <div class="sizesel" id="sizesel">
+          <button data-px="512">512px</button>
+          <button data-px="1024" class="on">1024px</button>
+        </div>
+        <button class="btn wide" id="saveBtn" style="margin-top:10px" disabled>Download PNG</button>
+        <div class="mini" id="macnote"></div>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="file" accept="image/png,image/webp,image/jpeg,image/*" hidden>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(s){return document.querySelector(s);};
+
+  // ---- theme toggle (shares the gift list / links setting) ----
+  var themeBtn=$("#themeBtn");
+  themeBtn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg>';
+  themeBtn.onclick=function(){
+    var cur=document.documentElement.getAttribute("data-theme");
+    var next= cur==="auto" ? "light" : cur==="light" ? "dark" : "auto";
+    document.documentElement.setAttribute("data-theme", next);
+    try{localStorage.setItem("elfdisco.giftlist.theme", next);}catch(e){}
+  };
+
+  // ---- defaults per mode ----
+  var PRESET={
+    web:{ size:0.92, bright:0.30, even:0.70, dir:"top", thick:0.006, soft:0.004, shop:0.30, shbl:0.030, shoff:0.012 },
+    mac:{ size:824/1024, bright:0.26, even:0.75, dir:"top", thick:0.006, soft:0.004, shop:0.30, shbl:20/1024, shoff:10/1024 }
+  };
+  var mode="web";
+  var o=Object.assign({},PRESET.web);
+  var exportPx=1024;
+
+  var srcImg=null, srcName="icon", cs="srgb";
+  var P3_OK=(function(){ try{ var c=document.createElement("canvas").getContext("2d",{colorSpace:"display-p3"}); return !!c && c.getContextAttributes && c.getContextAttributes().colorSpace==="display-p3"; }catch(e){ return false; } })();
+  function ctx2d(c){ return c.getContext("2d", cs==="display-p3" ? {colorSpace:"display-p3", willReadFrequently:true} : {willReadFrequently:true}); }
+  // a PNG tagged Display P3 (Icon Composer, Figma, screenshots on a Mac) keeps its wider colours
+  function pngColourSpace(buf){
+    var b=new Uint8Array(buf), i=8, len, type;
+    if(b.length<16 || b[1]!==0x50 || b[2]!==0x4E || b[3]!==0x47) return "srgb";
+    while(i+8<=b.length){
+      len=(b[i]<<24|b[i+1]<<16|b[i+2]<<8|b[i+3])>>>0; type=String.fromCharCode(b[i+4],b[i+5],b[i+6],b[i+7]);
+      if(type==="iCCP"){ var name=""; for(var k=i+8;k<i+8+Math.min(len,79)&&b[k];k++) name+=String.fromCharCode(b[k]); return /p3/i.test(name) ? "display-p3" : "srgb"; }
+      if(type==="IDAT"||type==="IEND") break;
+      i+=12+len;
+    }
+    return "srgb";
+  }
+
+  // ---- image processing ----------------------------------------------------
+  // Separable morphological erosion (min filter), square element radius r.
+  function erode(a,w,h,r){
+    if(r<=0) return a.slice(0);
+    var tmp=new Float32Array(w*h), out=new Float32Array(w*h), x,y,k,m,x0,x1,y0,y1,row;
+    for(y=0;y<h;y++){ row=y*w;
+      for(x=0;x<w;x++){ m=255; x0=x-r<0?0:x-r; x1=x+r>w-1?w-1:x+r;
+        for(k=x0;k<=x1;k++){ if(a[row+k]<m) m=a[row+k]; }
+        tmp[row+x]=m; }
+    }
+    for(x=0;x<w;x++){
+      for(y=0;y<h;y++){ m=255; y0=y-r<0?0:y-r; y1=y+r>h-1?h-1:y+r;
+        for(k=y0;k<=y1;k++){ var v=tmp[k*w+x]; if(v<m) m=v; }
+        out[y*w+x]=m; }
+    }
+    return out;
+  }
+  // Separable box blur (two passes approximate a gaussian well enough here).
+  function boxBlur(a,w,h,r){
+    if(r<=0) return a.slice(0);
+    var pass=function(src){
+      var tmp=new Float32Array(w*h), out=new Float32Array(w*h), x,y,k,sum,n,x0,x1,y0,y1,row;
+      for(y=0;y<h;y++){ row=y*w;
+        for(x=0;x<w;x++){ sum=0;n=0; x0=x-r<0?0:x-r; x1=x+r>w-1?w-1:x+r;
+          for(k=x0;k<=x1;k++){ sum+=src[row+k]; n++; }
+          tmp[row+x]=sum/n; }
+      }
+      for(x=0;x<w;x++){
+        for(y=0;y<h;y++){ sum=0;n=0; y0=y-r<0?0:y-r; y1=y+r>h-1?h-1:y+r;
+          for(k=y0;k<=y1;k++){ sum+=tmp[k*w+x]; n++; }
+          out[y*w+x]=sum/n; }
+      }
+      return out;
+    };
+    return pass(pass(a));
+  }
+
+  // Gaussian blur as three box blurs (sliding window, so cost doesn't grow with the radius).
+  // The box sizes are the standard ones for a given sigma; the Mac and Android apps use the same
+  // numbers, so the shadow is identical everywhere instead of depending on each browser's blur.
+  function gaussBoxes(sigma){
+    var n=3, wIdeal=Math.sqrt(12*sigma*sigma/n+1), wl=Math.floor(wIdeal); if(wl%2===0) wl--;
+    var wu=wl+2, m=Math.round((12*sigma*sigma-n*wl*wl-4*n*wl-3*n)/(-4*wl-4)), r=[];
+    for(var i=0;i<n;i++) r.push(((i<m?wl:wu)-1)/2);
+    return r;
+  }
+  function boxPass(src,dst,w,h,r,horiz){
+    var lenA=horiz?h:w, lenB=horiz?w:h, a,b,k,sum,lo,hi,idx;
+    for(a=0;a<lenA;a++){
+      idx=function(t){ return horiz ? a*w+t : t*w+a; };
+      sum=0; lo=0; hi=Math.min(lenB-1,r);
+      for(k=0;k<=hi;k++) sum+=src[idx(k)];
+      for(b=0;b<lenB;b++){
+        dst[idx(b)]=sum/(hi-lo+1);
+        if(b+r+1<=lenB-1){ hi=b+r+1; sum+=src[idx(hi)]; }
+        if(b-r>=0){ sum-=src[idx(lo)]; lo=b-r+1; } else { lo=0; }
+      }
+    }
+  }
+  function gaussBlur(a,w,h,sigma){
+    if(sigma<=0) return a.slice(0);
+    var x=a.slice(0), t=new Float32Array(w*h);
+    gaussBoxes(sigma).forEach(function(r){ if(r>0){ boxPass(x,t,w,h,r,true); boxPass(t,x,w,h,r,false); } });
+    return x;
+  }
+
+  // Render the full composed icon into a fresh canvas of SxS.
+  function render(img,S,opt){
+    var frac=opt.size, cw=Math.round(S*frac);
+    var sc=Math.min(cw/img.width, cw/img.height);
+    var dw=Math.round(img.width*sc), dh=Math.round(img.height*sc);
+    var dx=Math.round((S-dw)/2), dy=Math.round((S-dh)/2);
+
+    var base=document.createElement("canvas"); base.width=base.height=S;
+    var bctx=ctx2d(base);
+    bctx.imageSmoothingEnabled=true; bctx.imageSmoothingQuality="high";
+    bctx.drawImage(img,dx,dy,dw,dh);
+    var bd=cs==="display-p3" ? bctx.getImageData(0,0,S,S,{colorSpace:"display-p3"}) : bctx.getImageData(0,0,S,S), px=bd.data, N=S*S, i;
+
+    var A=new Float32Array(N);
+    for(i=0;i<N;i++) A[i]=px[i*4+3];
+
+    var r=Math.max(0,Math.round(opt.thick*S));
+    var er=erode(A,S,S,r);
+    var band=new Float32Array(N), v;
+    for(i=0;i<N;i++){ v=A[i]-er[i]; band[i]=v>0?v:0; }
+    var bb=Math.max(0,Math.round(opt.soft*S));
+    var bandB=boxBlur(band,S,S,bb);
+
+    var floor=opt.bright*opt.even;
+    var x,y,inten,a,k,ia,wl,t,dv;
+    for(y=0;y<S;y++){
+      for(x=0;x<S;x++){
+        i=y*S+x;
+        if(opt.dir==="diagonal"){ dv=Math.abs(x/(S-1)-y/(S-1)); inten=floor+(opt.bright-floor)*(1-dv); }
+        else { t=y/(S-1); inten=opt.bright-(opt.bright-floor)*t; }
+        a=(bandB[i]/255)*inten;
+        if(a>0){ k=i*4; ia=1-a; wl=255*a;
+          px[k]=px[k]*ia+wl; px[k+1]=px[k+1]*ia+wl; px[k+2]=px[k+2]*ia+wl; }
+      }
+    }
+    // shadow: the icon's own shape, blurred (sigma = blur/2, as canvas shadowBlur is defined),
+    // moved down, black at the chosen strength, laid underneath
+    if(opt.shop>0){
+      var sh=gaussBlur(A,S,S,opt.shbl*S/2), dy=Math.round(opt.shoff*S), sa, la, oa;
+      for(y=S-1;y>=0;y--){
+        for(x=0;x<S;x++){
+          i=y*S+x; k=i*4;
+          sa=(y-dy>=0 ? sh[(y-dy)*S+x] : 0)/255*opt.shop;
+          if(sa<=0) continue;
+          la=px[k+3]/255; oa=la+sa*(1-la);
+          if(oa<=0) continue;
+          px[k]=px[k]*la/oa; px[k+1]=px[k+1]*la/oa; px[k+2]=px[k+2]*la/oa;
+          px[k+3]=oa*255;
+        }
+      }
+    }
+    bctx.putImageData(bd,0,0);
+    return base;
+  }
+
+  // ---- preview (debounced, lower resolution for speed) ----
+  var pv=$("#preview"), pvx=pv.getContext("2d", P3_OK ? {colorSpace:"display-p3"} : undefined);
+  var PREV=360; pv.width=pv.height=PREV;
+  var raf=0;
+  function schedule(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; draw(); }); }
+  function draw(){
+    pvx.clearRect(0,0,PREV,PREV);
+    if(!srcImg) return;
+    var c=render(srcImg,PREV,o);
+    pvx.drawImage(c,0,0);
+  }
+
+  // ---- UI bindings ----
+  var bind=[
+    ["size","v_size",function(x){return (Math.round(x*1000)/10)+"%";}],
+    ["bright","v_bright",function(x){return Math.round(x*100)+"%";}],
+    ["even","v_even",function(x){return Math.round(x*100)+"%";}],
+    ["thick","v_thick",function(x){return (x*1000).toFixed(1);}],
+    ["soft","v_soft",function(x){return (x*1000).toFixed(1);}],
+    ["shop","v_shop",function(x){return Math.round(x*100)+"%";}],
+    ["shbl","v_shbl",function(x){return (x*1000).toFixed(0);}],
+    ["shoff","v_shoff",function(x){return (x*1000).toFixed(0);}]
+  ];
+  function syncInputs(){
+    bind.forEach(function(b){
+      var el=$("#"+b[0]); el.value=o[b[0]]; $("#"+b[1]).textContent=b[2](o[b[0]]);
+    });
+    document.querySelectorAll("#dirSeg button").forEach(function(btn){
+      btn.classList.toggle("on", btn.dataset.dir===o.dir);
+    });
+  }
+  bind.forEach(function(b){
+    $("#"+b[0]).addEventListener("input",function(){
+      o[b[0]]=parseFloat(this.value); $("#"+b[1]).textContent=b[2](o[b[0]]); schedule();
+    });
+  });
+  document.querySelectorAll("#dirSeg button").forEach(function(btn){
+    btn.onclick=function(){ o.dir=btn.dataset.dir; syncInputs(); schedule(); };
+  });
+
+  function setMode(m){
+    mode=m; o=Object.assign({},PRESET[m]);
+    document.querySelectorAll("#modeSeg button").forEach(function(b){ b.classList.toggle("on", b.dataset.mode===m); });
+    $("#modehint").textContent = m==="mac"
+      ? "Fits the artwork to Apple's macOS grid (824 of 1024) with the standard shadow, so it matches the icons next to it in the Dock."
+      : "Light padding plus a rim light so dark icons hold their shape on any launcher.";
+    $("#macnote").innerHTML = m==="mac"
+      ? "Exports a correctly-sized PNG. The IconAuto Mac app turns this into a ready <b>.icns</b>."
+      : "";
+    syncInputs(); schedule();
+  }
+  document.querySelectorAll("#modeSeg button").forEach(function(b){ b.onclick=function(){ setMode(b.dataset.mode); }; });
+  $("#resetBtn").onclick=function(){ setMode(mode); };
+
+  // background swatches
+  var cw=$("#canvwrap");
+  document.querySelectorAll("#swatches .sw").forEach(function(s){
+    s.onclick=function(){
+      document.querySelectorAll("#swatches .sw").forEach(function(e){e.classList.remove("on");});
+      s.classList.add("on");
+      cw.className="canvwrap bg-"+s.dataset.bg;
+    };
+  });
+
+  // export size
+  document.querySelectorAll("#sizesel button").forEach(function(b){
+    b.onclick=function(){ document.querySelectorAll("#sizesel button").forEach(function(e){e.classList.remove("on");}); b.classList.add("on"); exportPx=parseInt(b.dataset.px,10); };
+  });
+
+  // ---- loading images ----
+  function loadFile(f){
+    if(!f) return;
+    srcName=(f.name||"icon").replace(/\.[a-z0-9]+$/i,"");
+    var url=URL.createObjectURL(f);
+    var im=new Image();
+    var detected="srgb";
+    f.slice(0, 65536).arrayBuffer().then(function(buf){ detected=pngColourSpace(buf); }, function(){}).then(function(){ im.src=url; });
+    im.onload=function(){
+      srcImg=im; cs = (detected==="display-p3" && P3_OK) ? "display-p3" : "srgb";
+      URL.revokeObjectURL(url); $("#dropnote").classList.add("hidden"); $("#saveBtn").disabled=false;
+      var info=im.naturalWidth+" × "+im.naturalHeight+(detected==="display-p3" ? " · Display P3" : "");
+      if(Math.min(im.naturalWidth, im.naturalHeight) < 1024) info+=" · small: a 1024 export will be soft";
+      $("#srcinfo").textContent=info;
+      schedule();
+    };
+    im.onerror=function(){ URL.revokeObjectURL(url); alert("Couldn't read that image."); };
+  }
+  $("#file").addEventListener("change",function(){ loadFile(this.files&&this.files[0]); });
+  function openPicker(){ $("#file").click(); }
+  $("#openBtn").onclick=openPicker;
+  $("#dropnote").style.pointerEvents="none";
+  cw.addEventListener("click",function(){ if(!srcImg) openPicker(); });
+
+  // drag & drop
+  ["dragenter","dragover"].forEach(function(ev){ cw.addEventListener(ev,function(e){ e.preventDefault(); cw.classList.add("drag"); }); });
+  ["dragleave","drop"].forEach(function(ev){ cw.addEventListener(ev,function(e){ e.preventDefault(); cw.classList.remove("drag"); }); });
+  cw.addEventListener("drop",function(e){ var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) loadFile(f); });
+  // paste
+  window.addEventListener("paste",function(e){
+    var items=e.clipboardData&&e.clipboardData.items; if(!items) return;
+    for(var i=0;i<items.length;i++){ if(items[i].type.indexOf("image")===0){ loadFile(items[i].getAsFile()); break; } }
+  });
+
+  // ---- save ----
+  $("#saveBtn").onclick=function(){
+    if(!srcImg) return;
+    var c=render(srcImg,exportPx,o);
+    c.toBlob(function(blob){
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download=srcName+"-iconauto-"+exportPx+(mode==="mac"?"-mac":"")+".png";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); },1000);
+    },"image/png");
+  };
+
+  // init
+  setMode("web");
+})();
+</script>
+</body>
+</html>

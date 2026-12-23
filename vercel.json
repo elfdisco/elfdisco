@@ -27,6 +27,11 @@
       "permanent": true
     },
     {
+      "source": "/icon-auto",
+      "destination": "/icon-auto/",
+      "permanent": true
+    },
+    {
       "source": "/:app(giftlist|links|admin)/((?:[^/]+/)*[^/.]+)",
       "destination": "/:app/$2/",
       "permanent": true
