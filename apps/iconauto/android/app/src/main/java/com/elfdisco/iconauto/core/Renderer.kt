@@ -1,0 +1,137 @@
+package com.elfdisco.iconauto.core
+
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/**
+ * The IconAuto recipe. Every value is a fraction of the output side. Must match `PRESET` in
+ * `icon-auto/index.html` and `icon-auto/design/README.md`; the web tool is the reference.
+ */
+data class Recipe(
+    val size: Float, val bright: Float, val even: Float, val diagonal: Boolean,
+    val thick: Float, val soft: Float, val shop: Float, val shbl: Float, val shoff: Float,
+) {
+    companion object {
+        val WEB = Recipe(0.92f, 0.30f, 0.70f, false, 0.006f, 0.004f, 0.30f, 0.030f, 0.012f)
+        /** Apple's macOS grid: 824 × 824 body on 1024, shadow black 30%, σ 10 px, 10 px down. */
+        val MAC = Recipe(824f / 1024, 0.26f, 0.75f, false, 0.006f, 0.004f, 0.30f, 20f / 1024, 10f / 1024)
+    }
+}
+
+enum class Mode(val title: String, val preset: Recipe) { WEB("Android / Web", Recipe.WEB), MAC("macOS", Recipe.MAC) }
+
+/**
+ * Steps 2–8 of the pipeline, on an S×S buffer of premultiplied RGBA bytes that already holds the
+ * fitted artwork (step 1 is platform drawing; see [IconRenderer]). Same maths as the Mac app:
+ *   edge light: P' = P·(1 − a) + a·α      shadow: α' = α + s·(1 − α), P' = P
+ * Kept free of Android classes so it can be tested on the computer against the web tool.
+ */
+object Pipeline {
+    fun apply(px: ByteArray, S: Int, r: Recipe) {
+        val n = S * S
+        val a = FloatArray(n) { (px[it * 4 + 3].toInt() and 0xFF).toFloat() }
+
+        val er = erode(a, S, S, (r.thick * S).roundToInt())
+        var band = FloatArray(n) { max(0f, a[it] - er[it]) }
+        band = boxBlur(band, S, S, (r.soft * S).roundToInt())
+
+        val floorV = r.bright * r.even
+        val last = (S - 1).toFloat()
+        for (y in 0 until S) for (x in 0 until S) {
+            val i = y * S + x
+            val inten = if (r.diagonal) floorV + (r.bright - floorV) * (1 - abs(x / last - y / last))
+                        else r.bright - (r.bright - floorV) * (y / last)
+            val al = band[i] / 255f * inten
+            if (al <= 0f) continue
+            val k = i * 4
+            val alpha = (px[k + 3].toInt() and 0xFF).toFloat()
+            for (c in 0..2) px[k + c] = clamp((px[k + c].toInt() and 0xFF) * (1 - al) + al * alpha)
+        }
+
+        if (r.shop > 0f) {
+            val sh = gaussBlur(a, S, S, r.shbl * S / 2f)
+            val drop = (r.shoff * S).roundToInt()
+            for (y in drop until S) for (x in 0 until S) {
+                val sa = sh[(y - drop) * S + x] / 255f * r.shop
+                if (sa <= 0f) continue
+                val k = (y * S + x) * 4
+                val la = (px[k + 3].toInt() and 0xFF) / 255f
+                px[k + 3] = clamp((la + sa * (1 - la)) * 255f)
+            }
+        }
+    }
+
+    private fun clamp(v: Float): Byte = min(255, max(0, v.roundToInt())).toByte()
+
+    fun erode(a: FloatArray, w: Int, h: Int, r: Int): FloatArray {
+        if (r <= 0) return a.copyOf()
+        val tmp = FloatArray(w * h); val out = FloatArray(w * h)
+        for (y in 0 until h) { val row = y * w
+            for (x in 0 until w) { var m = 255f
+                for (k in max(0, x - r)..min(w - 1, x + r)) if (a[row + k] < m) m = a[row + k]
+                tmp[row + x] = m } }
+        for (x in 0 until w) for (y in 0 until h) { var m = 255f
+            for (k in max(0, y - r)..min(h - 1, y + r)) if (tmp[k * w + x] < m) m = tmp[k * w + x]
+            out[y * w + x] = m }
+        return out
+    }
+
+    fun boxBlur(a: FloatArray, w: Int, h: Int, r: Int): FloatArray {
+        if (r <= 0) return a.copyOf()
+        fun pass(src: FloatArray): FloatArray {
+            val tmp = FloatArray(w * h); val out = FloatArray(w * h)
+            for (y in 0 until h) { val row = y * w
+                for (x in 0 until w) { val x0 = max(0, x - r); val x1 = min(w - 1, x + r); var sum = 0f
+                    for (k in x0..x1) sum += src[row + k]
+                    tmp[row + x] = sum / (x1 - x0 + 1) } }
+            for (x in 0 until w) for (y in 0 until h) { val y0 = max(0, y - r); val y1 = min(h - 1, y + r); var sum = 0f
+                for (k in y0..y1) sum += tmp[k * w + x]
+                out[y * w + x] = sum / (y1 - y0 + 1) }
+            return out
+        }
+        return pass(pass(a))
+    }
+
+    /** Box sizes for a gaussian of this sigma made from three box blurs (as `gaussBoxes` on the web). */
+    fun gaussBoxes(sigma: Float): IntArray {
+        val n = 3f
+        val wIdeal = sqrt(12 * sigma * sigma / n + 1)
+        var wl = floor(wIdeal).toInt(); if (wl % 2 == 0) wl--
+        val wu = wl + 2
+        val m = ((12 * sigma * sigma - n * wl * wl - 4 * n * wl - 3 * n) / (-4 * wl - 4)).roundToInt()
+        return IntArray(3) { ((if (it < m) wl else wu) - 1) / 2 }
+    }
+
+    private fun boxPass(src: FloatArray, dst: FloatArray, w: Int, h: Int, r: Int, horizontal: Boolean) {
+        val lenA = if (horizontal) h else w; val lenB = if (horizontal) w else h
+        for (a in 0 until lenA) {
+            fun idx(t: Int) = if (horizontal) a * w + t else t * w + a
+            var sum = 0f; var lo = 0; var hi = min(lenB - 1, r)
+            for (k in 0..hi) sum += src[idx(k)]
+            for (b in 0 until lenB) {
+                dst[idx(b)] = sum / (hi - lo + 1)
+                if (b + r + 1 <= lenB - 1) { hi = b + r + 1; sum += src[idx(hi)] }
+                if (b - r >= 0) { sum -= src[idx(lo)]; lo = b - r + 1 } else lo = 0
+            }
+        }
+    }
+
+    fun gaussBlur(a: FloatArray, w: Int, h: Int, sigma: Float): FloatArray {
+        if (sigma <= 0f) return a.copyOf()
+        val x = a.copyOf(); val t = FloatArray(w * h)
+        for (r in gaussBoxes(sigma)) if (r > 0) { boxPass(x, t, w, h, r, true); boxPass(t, x, w, h, r, false) }
+        return x
+    }
+
+    /** Step 1's placement, shared so every platform puts the artwork in exactly the same place. */
+    fun fit(srcW: Int, srcH: Int, S: Int, size: Float): IntArray {
+        val cw = (S * size).roundToInt().toFloat()
+        val sc = min(cw / srcW, cw / srcH)
+        val dw = (srcW * sc).roundToInt(); val dh = (srcH * sc).roundToInt()
+        return intArrayOf(((S - dw) / 2f).roundToInt(), ((S - dh) / 2f).roundToInt(), dw, dh)
+    }
+}

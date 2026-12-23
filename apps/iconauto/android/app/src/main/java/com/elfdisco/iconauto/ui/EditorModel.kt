@@ -1,0 +1,105 @@
+package com.elfdisco.iconauto.ui
+
+import android.app.Application
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.elfdisco.iconauto.core.IconRenderer
+import com.elfdisco.iconauto.core.Mode
+import com.elfdisco.iconauto.core.Recipe
+import com.elfdisco.iconauto.core.Source
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** The icon being worked on, the settings, and a live preview. One per screen. */
+class EditorModel(app: Application) : AndroidViewModel(app) {
+    data class State(
+        val source: Source? = null,
+        val mode: Mode = Mode.WEB,
+        val recipes: Map<Mode, Recipe> = mapOf(Mode.WEB to Recipe.WEB, Mode.MAC to Recipe.MAC),
+        val preview: Bitmap? = null,
+        val loading: Boolean = false,
+        val error: String? = null,
+    ) {
+        val recipe get() = recipes[mode] ?: mode.preset
+        val isDefault get() = recipe == mode.preset
+    }
+
+    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val _state = MutableStateFlow(restore())
+    val state: StateFlow<State> = _state.asStateFlow()
+
+    init {
+        // redraw whenever the icon or a setting changes; a newer change cancels an older drawing
+        viewModelScope.launch {
+            state.map { it.source to it.recipe }.distinctUntilChanged().collectLatest { (src, r) ->
+                if (src == null) return@collectLatest
+                delay(16)
+                val bmp = withContext(Dispatchers.Default) { IconRenderer.render(src, PREVIEW, r) }
+                _state.update { it.copy(preview = bmp) }
+            }
+        }
+    }
+
+    fun open(uri: Uri) {
+        _state.update { it.copy(loading = true, error = null) }
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { IconRenderer.load(getApplication(), uri) } }
+            result.onSuccess { s -> _state.update { it.copy(source = s, preview = null, loading = false) } }
+                .onFailure { e ->
+                    val msg = if (e is IllegalArgumentException) e.message else "Couldn't open that image. Try choosing it with the button instead."
+                    _state.update { it.copy(loading = false, error = msg) }
+                }
+        }
+    }
+
+    fun setMode(m: Mode) { _state.update { it.copy(mode = m) }; save() }
+    fun edit(f: (Recipe) -> Recipe) { _state.update { it.copy(recipes = it.recipes + (it.mode to f(it.recipe))) }; save() }
+    fun reset() = edit { _state.value.mode.preset }
+    fun clearError() = _state.update { it.copy(error = null) }
+
+    /** The full-size result, for saving, sharing or handing back. */
+    suspend fun final(side: Int = 1024): Bitmap? {
+        val s = _state.value
+        val src = s.source ?: return null
+        return withContext(Dispatchers.Default) { IconRenderer.render(src, side, s.recipe) }
+    }
+
+    fun fileName(): String {
+        val s = _state.value
+        return "${s.source?.name ?: "icon"}-iconauto-1024${if (s.mode == Mode.MAC) "-mac" else ""}.png"
+    }
+
+    // settings survive a restart, one set per mode
+    private fun save() {
+        val s = _state.value
+        prefs.edit().apply {
+            putString("mode", s.mode.name)
+            for ((m, r) in s.recipes) putString("recipe.${m.name}", listOf(r.size, r.bright, r.even, if (r.diagonal) 1f else 0f,
+                r.thick, r.soft, r.shop, r.shbl, r.shoff).joinToString(","))
+        }.apply()
+    }
+
+    private fun restore(): State {
+        val mode = runCatching { Mode.valueOf(prefs.getString("mode", "WEB")!!) }.getOrDefault(Mode.WEB)
+        val recipes = Mode.entries.associateWith { m ->
+            prefs.getString("recipe.${m.name}", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 9 }?.let { v ->
+                Recipe(v[0], v[1], v[2], v[3] > 0.5f, v[4], v[5], v[6], v[7], v[8])
+            } ?: m.preset
+        }
+        return State(mode = mode, recipes = recipes)
+    }
+
+    companion object { const val PREVIEW = 512 }
+}
