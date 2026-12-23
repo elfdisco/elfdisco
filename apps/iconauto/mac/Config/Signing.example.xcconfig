@@ -1,0 +1,3 @@
+// Copy to Signing.xcconfig (not committed) and put your Apple team ID here.
+// build.sh does this for you from the signing certificate in your keychain.
+DEVELOPMENT_TEAM = XXXXXXXXXX

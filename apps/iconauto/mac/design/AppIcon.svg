@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- full-bleed artwork; IconAuto itself fits it to the macOS grid and adds the edge light and shadow -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6405f"/><stop offset="1" stop-color="#5e1f36"/></linearGradient>
+    <radialGradient id="glow" cx="0.3" cy="0.08" r="0.95"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d2e38"/><stop offset="1" stop-color="#15161c"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".2"/><stop offset="1" stop-color="#ffffff" stop-opacity=".12"/></linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#1a0610" flood-opacity=".55"/></filter>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+  <rect width="1024" height="1024" rx="230" fill="url(#glow)"/>
+  <g filter="url(#sh)">
+    <rect x="262" y="262" width="500" height="500" rx="118" fill="url(#tile)"/>
+    <rect x="265" y="265" width="494" height="494" rx="115" fill="none" stroke="url(#rim)" stroke-width="5"/>
+  </g>
+  <path d="M742 168 l13 36 36 13 -36 13 -13 36 -13 -36 -36 -13 36 -13z" fill="#f3d28e"/>
+  <path d="M806 268 l6 17 17 6 -17 6 -6 17 -6 -17 -17 -6 17 -6z" fill="#f3d28e" opacity=".7"/>
+</svg>
