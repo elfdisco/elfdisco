@@ -6,21 +6,32 @@ import CoreGraphics
 ///   rim:    P' = P·(1 − a) + a·α          (white over the art, alpha unchanged)
 ///   shadow: α' = α + s·(1 − α), P' = P    (black underneath)
 enum Renderer {
-    static func render(_ src: CGImage, side S: Int, recipe r: Recipe, colorSpace cs: CGColorSpace) -> CGImage? {
+    /// `box` is the artwork's own bounds in the source (top-down pixels); see `IconIO.artBox`.
+    static func render(_ src: CGImage, box: CGRect, side S: Int, recipe r: Recipe, colorSpace cs: CGColorSpace) -> CGImage? {
         guard S > 1, let ctx = CGContext(data: nil, width: S, height: S, bitsPerComponent: 8, bytesPerRow: S * 4, space: cs,
                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue),
               let data = ctx.data else { return nil }
 
-        // 1. fit (contain, centred). Rows in memory run top-down, like canvas; CG draws bottom-up.
-        let cw = (Double(S) * r.size).rounded()
-        let sc = min(cw / Double(src.width), cw / Double(src.height))
-        let dw = (Double(src.width) * sc).rounded(), dh = (Double(src.height) * sc).rounded()
-        let dx = ((Double(S) - dw) / 2).rounded(), dy = ((Double(S) - dh) / 2).rounded()
+        // 1. fit: the artwork's box becomes size × S, centred. Rows in memory run top-down, like
+        //    canvas; CG draws bottom-up.
         ctx.interpolationQuality = .high
-        ctx.draw(src, in: CGRect(x: dx, y: Double(S) - dy - dh, width: dw, height: dh))
-
+        func draw(zoom: Double) {
+            let q = place(src, box: box, side: S, size: r.size, zoom: zoom)
+            ctx.clear(CGRect(x: 0, y: 0, width: S, height: S))
+            ctx.draw(src, in: CGRect(x: q.x, y: Double(S) - q.y - q.h, width: q.w, height: q.h))
+        }
+        draw(zoom: 1)
         let px = data.bindMemory(to: UInt8.self, capacity: S * S * 4)
         let N = S * S
+
+        // zoom: the picture grows inside the icon's own outline, which stays where it was
+        if r.zoom > 1.0005 {
+            let outline = (0..<N).map { Float(px[$0 * 4 + 3]) / 255 }
+            draw(zoom: r.zoom)
+            for i in 0..<N where outline[i] < 1 {
+                for c in 0..<4 { px[i * 4 + c] = clamp(Float(px[i * 4 + c]) * outline[i]) }
+            }
+        }
 
         // 2. shape
         var A = [Float](repeating: 0, count: N)
@@ -37,9 +48,7 @@ enum Renderer {
         for y in 0..<S {
             for x in 0..<S {
                 let i = y * S + x
-                let inten: Float = r.diagonal
-                    ? floor + (bright - floor) * (1 - abs(Float(x) / last - Float(y) / last))
-                    : bright - (bright - floor) * (Float(y) / last)
+                let inten = bright - (bright - floor) * (Float(y) / last)
                 let a = band[i] / 255 * inten
                 guard a > 0 else { continue }
                 let k = i * 4, al = Float(px[k + 3])
@@ -61,6 +70,16 @@ enum Renderer {
             }
         }
         return ctx.makeImage()
+    }
+
+    /// Where the whole source goes so its artwork box is size × S, centred, enlarged by zoom.
+    /// Rounds halves up, as JavaScript's Math.round does, so placement matches the web tool.
+    static func place(_ src: CGImage, box: CGRect, side S: Int, size: Double, zoom: Double) -> (x: Double, y: Double, w: Double, h: Double) {
+        func round(_ v: Double) -> Double { (v + 0.5).rounded(.down) }
+        let cw = round(Double(S) * size)
+        let s = min(cw / box.width, cw / box.height) * zoom
+        return (round(Double(S) / 2 - box.midX * s), round(Double(S) / 2 - box.midY * s),
+                round(Double(src.width) * s), round(Double(src.height) * s))
     }
 
     /// Resample a finished icon to another size (for the .icns sizes).

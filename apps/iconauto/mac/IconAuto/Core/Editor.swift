@@ -65,7 +65,7 @@ final class Editor {
         let gen = generation, r = recipe
         rendering = true
         Task.detached(priority: .userInitiated) {
-            let img = Renderer.render(src.image, side: Self.previewSide, recipe: r, colorSpace: src.colorSpace)
+            let img = Renderer.render(src.image, box: src.box, side: Self.previewSide, recipe: r, colorSpace: src.colorSpace)
             await MainActor.run {
                 guard gen == self.generation else { return }
                 self.preview = img; self.rendering = false
@@ -77,7 +77,7 @@ final class Editor {
         guard let src = source else { return nil }
         let r = recipe
         return await Task.detached(priority: .userInitiated) {
-            Renderer.render(src.image, side: side, recipe: r, colorSpace: src.colorSpace)
+            Renderer.render(src.image, box: src.box, side: side, recipe: r, colorSpace: src.colorSpace)
         }.value
     }
 
@@ -127,17 +127,24 @@ final class Editor {
 
     // MARK: settings that survive a relaunch
 
+    // "recipes.2": the defaults changed on 24 Dec 2026 (bigger Android icon, zoom, no direction),
+    // so settings saved before then are left behind rather than hiding the new defaults.
     private let defaults = UserDefaults.standard
+    private var loading = false
     private func saveSettings() {
+        guard !loading else { return }
         defaults.set(mode.rawValue, forKey: "mode")
-        if let data = try? JSONEncoder().encode(recipes.mapKeys(\.rawValue)) { defaults.set(data, forKey: "recipes") }
+        if let data = try? JSONEncoder().encode(recipes.mapKeys(\.rawValue)) { defaults.set(data, forKey: "recipes.2") }
     }
+    /// Recipes first, then the mode: setting the mode saves, and saving before the recipes were
+    /// read used to overwrite them with the defaults on every launch.
     private func loadSettings() {
-        if let m = defaults.string(forKey: "mode").flatMap(Mode.init(rawValue:)) { mode = m }
-        if let data = defaults.data(forKey: "recipes"),
+        loading = true; defer { loading = false }
+        if let data = defaults.data(forKey: "recipes.2"),
            let saved = try? JSONDecoder().decode([String: Recipe].self, from: data) {
             for (k, v) in saved { if let m = Mode(rawValue: k) { recipes[m] = v } }
         }
+        if let m = defaults.string(forKey: "mode").flatMap(Mode.init(rawValue:)) { mode = m }
     }
 }
 

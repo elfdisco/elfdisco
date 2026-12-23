@@ -10,15 +10,23 @@ grounding **drop shadow**, and (in macOS mode) sizes it to the dock grid. The we
 apps must reproduce the same pipeline so output matches across all three.
 
 ## Pipeline (per output canvas of side S)
-1. **Fit**: scale source to `size × S` (contain, centred) on a transparent S×S canvas.
+1. **Fit**: find the artwork's **box** in the source: the bounding box of pixels with alpha ≥ 128
+   (so transparent margins, and faint shadows from an icon already through IconAuto, don't count).
+   Scale the whole source by `s = min(cw/box.w, cw/box.h)` with `cw = round(size × S)`, placed at
+   `x = round(S/2 − (box.x + box.w/2)·s)`, `y` likewise, `w = round(srcW·s)`, `h = round(srcH·s)`
+   (halves round up, as JavaScript's `Math.round`).
+   **Zoom** (> 1): draw the source again with `s × zoom` about the same centre and keep it only
+   inside the unzoomed outline: alpha = outline α × zoomed α (premultiplied: every channel × outline α).
+   The outline, edge light and shadow stay where they were; only the picture grows.
 2. **Shape**: alpha channel A of the fitted art.
 3. **Erode**: A eroded by `round(thick × S)` px (separable min filter, square element).
 4. **Band**: `max(0, A − eroded)` — a ring hugging the inside edge. (Earlier bug: this
    must be `A − eroded`, not the reverse, or the ring is empty.)
 5. **Soften**: box-blur the band by `round(soft × S)` px, twice (≈ gaussian).
-6. **Directional intensity** per pixel, where `floor = bright × even`:
-   - `top`:      `inten = bright − (bright − floor) · (y/(S−1))`
-   - `diagonal`: `inten = floor + (bright − floor) · (1 − |x/(S−1) − y/(S−1)|)`
+6. **Intensity** per pixel, brightest at the top: `inten = bright − (bright − floor) · (y/(S−1))`,
+   `floor = bright × even`. (A "diagonal" option was removed on 24 Dec 2026: at the approved
+   evenness it changed the edge by under 11 of 255 grey levels, and Icon Composer exports already
+   carry Apple's own light direction.)
 7. **Rim**: paint white over the art with opacity `(band/255) · inten` using normal
    source-over (NOT screen — screen ignores the opacity and the floor control stops working).
 8. **Shadow**: take the fitted alpha A (step 2), gaussian-blur it with
@@ -36,15 +44,23 @@ screenshots) is processed and saved as Display P3; anything else as sRGB.
 ## Presets
 | param | meaning | web | macOS |
 |---|---|---|---|
-| size  | art as fraction of canvas | 0.92 | 824/1024 (Apple grid) |
+| size  | art's box as fraction of canvas | 0.95 | 824/1024 (Apple grid) |
+| zoom  | picture inside the outline | 1 | 1 |
 | bright| peak rim opacity | 0.30 | 0.26 |
 | even  | floor = even × bright (lit corners) | 0.70 | 0.75 |
-| dir   | top \| diagonal | top | top |
 | thick | rim thickness (×S) | 0.006 | 0.006 |
 | soft  | rim blur (×S) | 0.004 | 0.004 |
 | shop  | shadow opacity | 0.30 | 0.30 |
-| shbl  | shadow blur (×S, = 2σ) | 0.030 | 20/1024 (σ 10 px) |
-| shoff | shadow drop (×S) | 0.012 | 10/1024 |
+| shbl  | shadow blur (×S, = 2σ) | 0.016 | 20/1024 (σ 10 px) |
+| shoff | shadow drop (×S) | 0.005 | 10/1024 |
+
+**Android size:** launchers draw other apps' icons edge to edge, so the Android preset is as big as
+the shadow allows: about 25 px of margin at 1024, which holds the shadow's drop plus 2.5σ, so it
+fades out before the canvas edge instead of ending in a straight line. (Until 24 Dec 2026 it was
+0.92 with a larger shadow.)
+
+**Previews** default to a half-dark, half-light background: the edge light only shows on dark, a
+black shadow only on light.
 
 ## macOS sizing
 Apple's macOS icon grid: on a 1024 canvas the icon body is 824 × 824 with a 100 px transparent
@@ -56,8 +72,9 @@ and shadow (confirmed 23 Dec 2026). The Mac app also writes a full `.icns` (icon
 ## Test images
 `test/fixture-dark.png` is a made-up dark icon (no third-party logos in the public repo).
 `test/expected-web-1024.png` and `test/expected-mac-1024.png` are the web tool's output for it,
-exported from the page. The Mac and Android apps are checked against these with
-`compare -metric PAE` (largest single-channel difference).
+exported from the page. The Mac and Android apps are checked against these, laid on a dark
+background: they pass at RMS difference ≤ 0.3% and ≤ 0.5% of pixels more than 2% off. The only
+differences are the outline's anti-aliasing, where each platform scales the artwork its own way.
 
 ## Files
 - `rim_prototype.sh` — the original ImageMagick proof of the recipe (args: src out floor peak rim blur dir).

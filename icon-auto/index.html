@@ -53,6 +53,7 @@
   .stage{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);overflow:hidden;position:sticky;top:60px;align-self:start;z-index:5}
   .canvwrap{position:relative;display:flex;align-items:center;justify-content:center;min-height:360px;padding:34px;background-size:22px 22px;background-position:0 0,0 11px,11px -11px,-11px 0}
   .canvwrap.bg-dark{background:#15151a}
+  .canvwrap.bg-both{background:linear-gradient(90deg,#15151a 50%,#eceaf0 50%)}
   .canvwrap.bg-light{background:#eceaf0}
   .canvwrap.bg-grad{background:linear-gradient(145deg,#4b6cb7,#182848)}
   .canvwrap.bg-checker{background-color:#cfcbd6;background-image:linear-gradient(45deg,#a9a4b4 25%,transparent 25%),linear-gradient(-45deg,#a9a4b4 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#a9a4b4 75%),linear-gradient(-45deg,transparent 75%,#a9a4b4 75%)}
@@ -65,6 +66,7 @@
   .swatches{display:flex;gap:6px}
   .sw{width:26px;height:26px;border-radius:7px;border:2px solid transparent;cursor:pointer}
   .sw.on{border-color:var(--claret)}
+  .sw.both{background:linear-gradient(90deg,#15151a 50%,#eceaf0 50%)}
   .sw.dark{background:#15151a}.sw.light{background:#eceaf0}.sw.grad{background:linear-gradient(145deg,#4b6cb7,#182848)}.sw.checker{background:conic-gradient(#a9a4b4 25%,#cfcbd6 0 50%,#a9a4b4 0 75%,#cfcbd6 0)}
   .stagebar .sp{flex:1}
   .srcinfo{font-size:.76rem;color:var(--soft);font-variant-numeric:tabular-nums;margin-left:4px}
@@ -84,9 +86,6 @@
   .ctl .lab{display:flex;justify-content:space-between;font-size:.82rem;color:var(--soft);font-weight:600;margin-bottom:3px}
   .ctl .lab b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
   input[type=range]{width:100%;accent-color:var(--claret);margin:0}
-  .segline{display:flex;gap:6px}
-  .segline button{flex:1;border:1px solid var(--field-line);background:var(--field);color:var(--soft);font:600 .82rem Inter,sans-serif;padding:7px;border-radius:8px;cursor:pointer}
-  .segline button.on{border-color:var(--claret);color:var(--claret)}
 
   .btn{font-family:inherit;font-weight:600;font-size:.95rem;background:var(--claret);color:var(--btn-ink);border:none;border-radius:10px;padding:11px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
   .btn:hover{background:var(--claret-deep)}
@@ -128,7 +127,7 @@
     <div class="layout">
       <!-- preview -->
       <div class="stage">
-        <div class="canvwrap bg-dark" id="canvwrap">
+        <div class="canvwrap bg-both" id="canvwrap">
           <canvas id="preview" width="300" height="300"></canvas>
           <div class="dropnote" id="dropnote">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -137,7 +136,8 @@
         </div>
         <div class="stagebar">
           <div class="swatches" id="swatches">
-            <div class="sw dark on" data-bg="dark" title="Dark"></div>
+            <div class="sw both on" data-bg="both" title="Dark and light: the edge light shows on the dark half, the shadow on the light half"></div>
+            <div class="sw dark" data-bg="dark" title="Dark"></div>
             <div class="sw light" data-bg="light" title="Light"></div>
             <div class="sw grad" data-bg="grad" title="Wallpaper"></div>
             <div class="sw checker" data-bg="checker" title="Transparency"></div>
@@ -163,6 +163,10 @@
             <div class="lab"><span>Icon size</span><b id="v_size"></b></div>
             <input type="range" id="size" min="0.60" max="1.00" step="0.001">
           </div>
+          <div class="ctl">
+            <div class="lab"><span>Zoom artwork</span><b id="v_zoom"></b></div>
+            <input type="range" id="zoom" min="1" max="1.6" step="0.005">
+          </div>
         </div>
 
         <div class="grp">
@@ -172,15 +176,8 @@
             <input type="range" id="bright" min="0" max="0.7" step="0.01">
           </div>
           <div class="ctl">
-            <div class="lab"><span>Evenness (lit corners)</span><b id="v_even"></b></div>
+            <div class="lab"><span>Evenness</span><b id="v_even"></b></div>
             <input type="range" id="even" min="0" max="1" step="0.01">
-          </div>
-          <div class="ctl">
-            <div class="lab"><span>Direction</span></div>
-            <div class="segline" id="dirSeg">
-              <button data-dir="top" class="on">From top</button>
-              <button data-dir="diagonal">Diagonal</button>
-            </div>
           </div>
           <div class="ctl">
             <div class="lab"><span>Thickness</span><b id="v_thick"></b></div>
@@ -240,14 +237,16 @@
 
   // ---- defaults per mode ----
   var PRESET={
-    web:{ size:0.92, bright:0.30, even:0.70, dir:"top", thick:0.006, soft:0.004, shop:0.30, shbl:0.030, shoff:0.012 },
-    mac:{ size:824/1024, bright:0.26, even:0.75, dir:"top", thick:0.006, soft:0.004, shop:0.30, shbl:20/1024, shoff:10/1024 }
+    // Android: launchers draw other apps' icons edge to edge, so the art is as big as the shadow allows
+    // (about 25 px of margin at 1024, so the shadow fades out before the edge instead of being cut off)
+    web:{ size:0.95, zoom:1, bright:0.30, even:0.70, thick:0.006, soft:0.004, shop:0.30, shbl:0.016, shoff:0.005 },
+    mac:{ size:824/1024, zoom:1, bright:0.26, even:0.75, thick:0.006, soft:0.004, shop:0.30, shbl:20/1024, shoff:10/1024 }
   };
   var mode="web";
   var o=Object.assign({},PRESET.web);
   var exportPx=1024;
 
-  var srcImg=null, srcName="icon", cs="srgb";
+  var srcImg=null, srcBox=null, srcName="icon", cs="srgb";
   var P3_OK=(function(){ try{ var c=document.createElement("canvas").getContext("2d",{colorSpace:"display-p3"}); return !!c && c.getContextAttributes && c.getContextAttributes().colorSpace==="display-p3"; }catch(e){ return false; } })();
   function ctx2d(c){ return c.getContext("2d", cs==="display-p3" ? {colorSpace:"display-p3", willReadFrequently:true} : {willReadFrequently:true}); }
   // a PNG tagged Display P3 (Icon Composer, Figma, screenshots on a Mac) keeps its wider colours
@@ -329,18 +328,38 @@
     return x;
   }
 
-  // Render the full composed icon into a fresh canvas of SxS.
-  function render(img,S,opt){
-    var frac=opt.size, cw=Math.round(S*frac);
-    var sc=Math.min(cw/img.width, cw/img.height);
-    var dw=Math.round(img.width*sc), dh=Math.round(img.height*sc);
-    var dx=Math.round((S-dw)/2), dy=Math.round((S-dh)/2);
+  // The artwork's own bounds: the box around pixels at least half opaque. Transparent margins and
+  // faint shadows (an icon that was already padded, or already through IconAuto) don't count, so
+  // "Icon size" is the size of the icon itself.
+  function artBox(img){
+    var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height, c=document.createElement("canvas");
+    c.width=w; c.height=h; var x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(img,0,0);
+    var d=x.getImageData(0,0,w,h).data, x0=w, y0=h, x1=-1, y1=-1, X, Y;
+    for(Y=0;Y<h;Y++) for(X=0;X<w;X++) if(d[(Y*w+X)*4+3]>=128){ if(X<x0)x0=X; if(X>x1)x1=X; if(Y<y0)y0=Y; if(Y>y1)y1=Y; }
+    return x1<0 ? {x:0,y:0,w:w,h:h} : {x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
+  }
+  // Where the whole image goes so that its artwork box is size×S, centred (zoom enlarges it about the centre).
+  function place(img,box,S,size,z){
+    var cw=Math.round(S*size), s=Math.min(cw/box.w, cw/box.h)*z;
+    return { x:Math.round(S/2-(box.x+box.w/2)*s), y:Math.round(S/2-(box.y+box.h/2)*s),
+             w:Math.round(img.width*s), h:Math.round(img.height*s) };
+  }
+  function drawAt(img,S,q){
+    var c=document.createElement("canvas"); c.width=c.height=S;
+    var x=ctx2d(c); x.imageSmoothingEnabled=true; x.imageSmoothingQuality="high";
+    x.drawImage(img,q.x,q.y,q.w,q.h);
+    return {canvas:c, ctx:x, data:(cs==="display-p3" ? x.getImageData(0,0,S,S,{colorSpace:"display-p3"}) : x.getImageData(0,0,S,S))};
+  }
 
-    var base=document.createElement("canvas"); base.width=base.height=S;
-    var bctx=ctx2d(base);
-    bctx.imageSmoothingEnabled=true; bctx.imageSmoothingQuality="high";
-    bctx.drawImage(img,dx,dy,dw,dh);
-    var bd=cs==="display-p3" ? bctx.getImageData(0,0,S,S,{colorSpace:"display-p3"}) : bctx.getImageData(0,0,S,S), px=bd.data, N=S*S, i;
+  // Render the full composed icon into a fresh canvas of SxS.
+  function render(img,S,opt,box){
+    box=box||{x:0,y:0,w:img.width,h:img.height};
+    var b=drawAt(img,S,place(img,box,S,opt.size,1)), base=b.canvas, bctx=b.ctx, bd=b.data, px=bd.data, N=S*S, i;
+    // zoom: the artwork grows inside the icon's own outline, which stays where it was
+    if(opt.zoom>1.0005){
+      var zd=drawAt(img,S,place(img,box,S,opt.size,opt.zoom)).data.data;
+      for(i=0;i<N*4;i+=4){ px[i]=zd[i]; px[i+1]=zd[i+1]; px[i+2]=zd[i+2]; px[i+3]=Math.round(px[i+3]*zd[i+3]/255); }
+    }
 
     var A=new Float32Array(N);
     for(i=0;i<N;i++) A[i]=px[i*4+3];
@@ -353,12 +372,11 @@
     var bandB=boxBlur(band,S,S,bb);
 
     var floor=opt.bright*opt.even;
-    var x,y,inten,a,k,ia,wl,t,dv;
+    var x,y,inten,a,k,ia,wl,t;
     for(y=0;y<S;y++){
       for(x=0;x<S;x++){
         i=y*S+x;
-        if(opt.dir==="diagonal"){ dv=Math.abs(x/(S-1)-y/(S-1)); inten=floor+(opt.bright-floor)*(1-dv); }
-        else { t=y/(S-1); inten=opt.bright-(opt.bright-floor)*t; }
+        t=y/(S-1); inten=opt.bright-(opt.bright-floor)*t;
         a=(bandB[i]/255)*inten;
         if(a>0){ k=i*4; ia=1-a; wl=255*a;
           px[k]=px[k]*ia+wl; px[k+1]=px[k+1]*ia+wl; px[k+2]=px[k+2]*ia+wl; }
@@ -392,13 +410,14 @@
   function draw(){
     pvx.clearRect(0,0,PREV,PREV);
     if(!srcImg) return;
-    var c=render(srcImg,PREV,o);
+    var c=render(srcImg,PREV,o,srcBox);
     pvx.drawImage(c,0,0);
   }
 
   // ---- UI bindings ----
   var bind=[
     ["size","v_size",function(x){return (Math.round(x*1000)/10)+"%";}],
+    ["zoom","v_zoom",function(x){return Math.round(x*100)+"%";}],
     ["bright","v_bright",function(x){return Math.round(x*100)+"%";}],
     ["even","v_even",function(x){return Math.round(x*100)+"%";}],
     ["thick","v_thick",function(x){return (x*1000).toFixed(1);}],
@@ -411,17 +430,11 @@
     bind.forEach(function(b){
       var el=$("#"+b[0]); el.value=o[b[0]]; $("#"+b[1]).textContent=b[2](o[b[0]]);
     });
-    document.querySelectorAll("#dirSeg button").forEach(function(btn){
-      btn.classList.toggle("on", btn.dataset.dir===o.dir);
-    });
   }
   bind.forEach(function(b){
     $("#"+b[0]).addEventListener("input",function(){
       o[b[0]]=parseFloat(this.value); $("#"+b[1]).textContent=b[2](o[b[0]]); schedule();
     });
-  });
-  document.querySelectorAll("#dirSeg button").forEach(function(btn){
-    btn.onclick=function(){ o.dir=btn.dataset.dir; syncInputs(); schedule(); };
   });
 
   function setMode(m){
@@ -429,7 +442,7 @@
     document.querySelectorAll("#modeSeg button").forEach(function(b){ b.classList.toggle("on", b.dataset.mode===m); });
     $("#modehint").textContent = m==="mac"
       ? "Fits the artwork to Apple's macOS grid (824 of 1024) with the standard shadow, so it matches the icons next to it in the Dock."
-      : "Light padding plus a rim light so dark icons hold their shape on any launcher.";
+      : "As big as the apps around it on a phone, with an edge light so dark icons hold their shape.";
     $("#macnote").innerHTML = m==="mac"
       ? "Exports a correctly-sized PNG. The IconAuto Mac app turns this into a ready <b>.icns</b>."
       : "";
@@ -462,7 +475,7 @@
     var detected="srgb";
     f.slice(0, 65536).arrayBuffer().then(function(buf){ detected=pngColourSpace(buf); }, function(){}).then(function(){ im.src=url; });
     im.onload=function(){
-      srcImg=im; cs = (detected==="display-p3" && P3_OK) ? "display-p3" : "srgb";
+      srcImg=im; srcBox=artBox(im); cs = (detected==="display-p3" && P3_OK) ? "display-p3" : "srgb";
       URL.revokeObjectURL(url); $("#dropnote").classList.add("hidden"); $("#saveBtn").disabled=false;
       var info=im.naturalWidth+" × "+im.naturalHeight+(detected==="display-p3" ? " · Display P3" : "");
       if(Math.min(im.naturalWidth, im.naturalHeight) < 1024) info+=" · small: a 1024 export will be soft";
@@ -490,7 +503,7 @@
   // ---- save ----
   $("#saveBtn").onclick=function(){
     if(!srcImg) return;
-    var c=render(srcImg,exportPx,o);
+    var c=render(srcImg,exportPx,o,srcBox);
     c.toBlob(function(blob){
       var a=document.createElement("a");
       a.href=URL.createObjectURL(blob);

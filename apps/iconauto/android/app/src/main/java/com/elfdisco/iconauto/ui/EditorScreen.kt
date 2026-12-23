@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -91,8 +92,9 @@ import com.elfdisco.iconauto.core.Recipe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
-enum class Backdrop(val title: String) { DARK("Dark"), LIGHT("Light"), WALLPAPER("Wallpaper"), CHECKER("Transparency"), HOME("Home screen") }
+enum class Backdrop(val title: String) { BOTH("Dark and light"), DARK("Dark"), LIGHT("Light"), WALLPAPER("Wallpaper"), CHECKER("Transparency"), HOME("Home screen") }
 
 /**
  * The whole app on one screen: the preview stays put at the top while the settings scroll below
@@ -105,7 +107,7 @@ fun EditorScreen(model: EditorModel, primary: PrimaryActions) {
     val snack = remember { SnackbarHostState() }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(model::open) }
     val choose = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    var backdrop by rememberSaveable { mutableStateOf(Backdrop.DARK) }
+    var backdrop by rememberSaveable { mutableStateOf(Backdrop.BOTH) }
 
     LaunchedEffect(st.error) { st.error?.let { snack.showSnackbar(it); model.clearError() } }
     val note = primary.message.value
@@ -195,6 +197,7 @@ private fun PreviewCard(preview: Bitmap?, backdrop: Backdrop, onBackdrop: (Backd
 private fun BackdropView(b: Backdrop) {
     val mod = Modifier.fillMaxSize()
     when (b) {
+        Backdrop.BOTH -> Row(mod) { Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF15151A))); Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFFECEAF0))) }
         Backdrop.DARK -> Box(mod.background(Color(0xFF15151A)))
         Backdrop.LIGHT -> Box(mod.background(Color(0xFFECEAF0)))
         Backdrop.WALLPAPER, Backdrop.HOME -> Box(mod.background(Brush.linearGradient(listOf(Color(0xFF4B6CB7), Color(0xFF182848)))))
@@ -275,19 +278,14 @@ private fun ModeRow(mode: Mode, onMode: (Mode) -> Unit) {
 @Composable
 private fun Settings(r: Recipe, mode: Mode, isDefault: Boolean, edit: ((Recipe) -> Recipe) -> Unit, reset: () -> Unit) {
     Text(if (mode == Mode.MAC) "Fits the artwork to Apple's macOS grid (824 of 1024) with the standard shadow, so it matches the icons next to it in the Dock."
-         else "Light padding plus an edge light, so dark icons hold their shape on any launcher.",
+         else "As big as the apps around it, with an edge light so dark icons hold their shape.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Group("Layout")
     SliderRow("Icon size", r.size, 0.6f..1f, "%.1f%%".format(r.size * 100)) { v -> edit { it.copy(size = v) } }
+    SliderRow("Zoom artwork", r.zoom, 1f..1.6f, "${(r.zoom * 100).roundToInt()}%") { v -> edit { it.copy(zoom = v) } }
     Group("Edge light")
     SliderRow("Brightness", r.bright, 0f..0.7f, "${(r.bright * 100).toInt()}%") { v -> edit { it.copy(bright = v) } }
     SliderRow("Evenness", r.even, 0f..1f, "${(r.even * 100).toInt()}%") { v -> edit { it.copy(even = v) } }
-    Text("Direction", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        listOf(false to "From top", true to "Diagonal").forEachIndexed { i, (d, label) ->
-            SegmentedButton(selected = r.diagonal == d, onClick = { edit { it.copy(diagonal = d) } }, shape = SegmentedButtonDefaults.itemShape(i, 2), colors = segColors()) { Text(label) }
-        }
-    }
     SliderRow("Thickness", r.thick, 0.002f..0.03f, "%.1f".format(r.thick * 1000)) { v -> edit { it.copy(thick = v) } }
     SliderRow("Softness", r.soft, 0f..0.02f, "%.1f".format(r.soft * 1000)) { v -> edit { it.copy(soft = v) } }
     Group("Shadow")

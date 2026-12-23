@@ -81,22 +81,21 @@ class EditorModel(app: Application) : AndroidViewModel(app) {
         return "${s.source?.name ?: "icon"}-iconauto-1024${if (s.mode == Mode.MAC) "-mac" else ""}.png"
     }
 
-    // settings survive a restart, one set per mode
+    // settings survive a restart, one set per mode. "recipe2.": the defaults changed on 24 Dec 2026
+    // (bigger Android icon, zoom, no direction), so older saved settings are left behind.
     private fun save() {
         val s = _state.value
         prefs.edit().apply {
             putString("mode", s.mode.name)
-            for ((m, r) in s.recipes) putString("recipe.${m.name}", listOf(r.size, r.bright, r.even, if (r.diagonal) 1f else 0f,
-                r.thick, r.soft, r.shop, r.shbl, r.shoff).joinToString(","))
+            for ((m, r) in s.recipes) putString("recipe2.${m.name}", r.values().joinToString(","))
         }.apply()
     }
 
     private fun restore(): State {
         val mode = runCatching { Mode.valueOf(prefs.getString("mode", "WEB")!!) }.getOrDefault(Mode.WEB)
         val recipes = Mode.entries.associateWith { m ->
-            prefs.getString("recipe.${m.name}", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 9 }?.let { v ->
-                Recipe(v[0], v[1], v[2], v[3] > 0.5f, v[4], v[5], v[6], v[7], v[8])
-            } ?: m.preset
+            prefs.getString("recipe2.${m.name}", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 9 }?.let(Recipe::of)
+                ?: m.preset
         }
         return State(mode = mode, recipes = recipes)
     }

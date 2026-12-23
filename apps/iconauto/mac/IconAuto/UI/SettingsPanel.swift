@@ -9,23 +9,16 @@ struct SettingsPanel: View {
             VStack(alignment: .leading, spacing: 18) {
                 Text(editor.mode == .mac
                      ? "Fits the artwork to Apple's macOS grid (824 of 1024) with the standard shadow, so it matches the icons next to it in the Dock."
-                     : "Light padding plus an edge light, so dark icons hold their shape on any launcher.")
+                     : "As big as the apps around it on a phone, with an edge light so dark icons hold their shape.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 
                 SettingsGroup("Layout") {
                     SliderRow("Icon size", value: $editor.recipe.size, in: 0.6...1.0) { "\(fmt($0 * 100, 1))%" }
+                    SliderRow("Zoom artwork", value: $editor.recipe.zoom, in: 1...1.6, help: "Enlarges the picture inside the icon's outline") { "\(Int(($0 * 100).rounded()))%" }
                 }
                 SettingsGroup("Edge light") {
                     SliderRow("Brightness", value: $editor.recipe.bright, in: 0...0.7) { "\(Int(($0 * 100).rounded()))%" }
-                    SliderRow("Evenness", value: $editor.recipe.even, in: 0...1, help: "How lit the dimmer side stays") { "\(Int(($0 * 100).rounded()))%" }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Direction").font(.callout).foregroundStyle(.secondary)
-                        Picker("Direction", selection: $editor.recipe.diagonal) {
-                            Text("From top").tag(false)
-                            Text("Diagonal").tag(true)
-                        }
-                        .pickerStyle(.segmented).labelsHidden()
-                    }
+                    SliderRow("Evenness", value: $editor.recipe.even, in: 0...1, help: "How lit the bottom edge stays compared with the top") { "\(Int(($0 * 100).rounded()))%" }
                     SliderRow("Thickness", value: $editor.recipe.thick, in: 0.002...0.03) { fmt($0 * 1000, 1) }
                     SliderRow("Softness", value: $editor.recipe.soft, in: 0...0.02) { fmt($0 * 1000, 1) }
                 }

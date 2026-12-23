@@ -19,7 +19,9 @@ class PipelineTest {
     private fun res(name: String) = ImageIO.read(javaClass.classLoader!!.getResourceAsStream(name))
 
     private fun render(src: BufferedImage, r: Recipe, S: Int = 1024): ByteArray {
-        val (dx, dy, dw, dh) = Pipeline.fit(src.width, src.height, S, r.size).toList()
+        val argb = IntArray(src.width * src.height).also { src.getRGB(0, 0, src.width, src.height, it, 0, src.width) }
+        val box = Pipeline.artBox(argb, src.width, src.height)
+        val (dx, dy, dw, dh) = Pipeline.place(src.width, src.height, box, S, r.size).toList()
         val canvas = BufferedImage(S, S, BufferedImage.TYPE_INT_ARGB_PRE)
         canvas.createGraphics().apply {
             setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)

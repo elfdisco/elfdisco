@@ -1,6 +1,5 @@
 package com.elfdisco.iconauto.core
 
-import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -12,13 +11,18 @@ import kotlin.math.sqrt
  * `icon-auto/index.html` and `icon-auto/design/README.md`; the web tool is the reference.
  */
 data class Recipe(
-    val size: Float, val bright: Float, val even: Float, val diagonal: Boolean,
+    val size: Float,    // the artwork's own bounds as a fraction of the canvas
+    val zoom: Float,    // the picture enlarged inside the icon's outline (1 = as it is)
+    val bright: Float, val even: Float,
     val thick: Float, val soft: Float, val shop: Float, val shbl: Float, val shoff: Float,
 ) {
+    fun values() = listOf(size, zoom, bright, even, thick, soft, shop, shbl, shoff)
     companion object {
-        val WEB = Recipe(0.92f, 0.30f, 0.70f, false, 0.006f, 0.004f, 0.30f, 0.030f, 0.012f)
+        /** Launchers draw other apps' icons edge to edge, so the art is as big as the shadow allows. */
+        val WEB = Recipe(0.95f, 1f, 0.30f, 0.70f, 0.006f, 0.004f, 0.30f, 0.016f, 0.005f)
         /** Apple's macOS grid: 824 × 824 body on 1024, shadow black 30%, σ 10 px, 10 px down. */
-        val MAC = Recipe(824f / 1024, 0.26f, 0.75f, false, 0.006f, 0.004f, 0.30f, 20f / 1024, 10f / 1024)
+        val MAC = Recipe(824f / 1024, 1f, 0.26f, 0.75f, 0.006f, 0.004f, 0.30f, 20f / 1024, 10f / 1024)
+        fun of(v: List<Float>) = Recipe(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8])
     }
 }
 
@@ -43,8 +47,7 @@ object Pipeline {
         val last = (S - 1).toFloat()
         for (y in 0 until S) for (x in 0 until S) {
             val i = y * S + x
-            val inten = if (r.diagonal) floorV + (r.bright - floorV) * (1 - abs(x / last - y / last))
-                        else r.bright - (r.bright - floorV) * (y / last)
+            val inten = r.bright - (r.bright - floorV) * (y / last)
             val al = band[i] / 255f * inten
             if (al <= 0f) continue
             val k = i * 4
@@ -127,11 +130,35 @@ object Pipeline {
         return x
     }
 
-    /** Step 1's placement, shared so every platform puts the artwork in exactly the same place. */
-    fun fit(srcW: Int, srcH: Int, S: Int, size: Float): IntArray {
-        val cw = (S * size).roundToInt().toFloat()
-        val sc = min(cw / srcW, cw / srcH)
-        val dw = (srcW * sc).roundToInt(); val dh = (srcH * sc).roundToInt()
-        return intArrayOf(((S - dw) / 2f).roundToInt(), ((S - dh) / 2f).roundToInt(), dw, dh)
+    /**
+     * Step 1's placement: where the whole source goes (x, y, w, h) so its artwork [box]
+     * (x, y, w, h) becomes size × S, centred, enlarged by [zoom]. Same sums as `place` on the web.
+     */
+    fun place(srcW: Int, srcH: Int, box: IntArray, S: Int, size: Float, zoom: Float = 1f): IntArray {
+        val cw = (S * size.toDouble()).roundToInt().toDouble()
+        val s = min(cw / box[2], cw / box[3]) * zoom
+        return intArrayOf((S / 2.0 - (box[0] + box[2] / 2.0) * s).roundToInt(), (S / 2.0 - (box[1] + box[3] / 2.0) * s).roundToInt(),
+            (srcW * s).roundToInt(), (srcH * s).roundToInt())
+    }
+
+    /**
+     * The box around pixels at least half opaque, from ARGB pixels. Transparent margins and faint
+     * shadows (an icon already padded, or already through IconAuto) don't count, so "Icon size"
+     * is the size of the icon itself.
+     */
+    fun artBox(argb: IntArray, w: Int, h: Int): IntArray {
+        var x0 = w; var y0 = h; var x1 = -1; var y1 = -1
+        for (y in 0 until h) for (x in 0 until w) if ((argb[y * w + x] ushr 24) >= 128) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+        return if (x1 < 0) intArrayOf(0, 0, w, h) else intArrayOf(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+    }
+
+    /** Zoom: keep the zoomed picture only inside the outline of the unzoomed one (premultiplied RGBA). */
+    fun clipToOutline(outline: ByteArray, zoomed: ByteArray) {
+        for (i in 0 until outline.size / 4) {
+            val a = (outline[i * 4 + 3].toInt() and 0xFF) / 255f
+            if (a >= 1f) continue
+            for (c in 0..3) zoomed[i * 4 + c] = clamp((zoomed[i * 4 + c].toInt() and 0xFF) * a)
+        }
     }
 }

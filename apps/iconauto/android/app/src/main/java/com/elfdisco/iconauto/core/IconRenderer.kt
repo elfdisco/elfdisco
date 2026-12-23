@@ -19,6 +19,11 @@ import java.nio.ByteBuffer
 
 /** A loaded icon. A Display P3 source stays P3 (as Icon Composer exports are); anything else is sRGB. */
 class Source(val bitmap: Bitmap, val name: String) {
+    /** The artwork's own bounds (x, y, w, h); see [Pipeline.artBox]. */
+    val box: IntArray = IntArray(bitmap.width * bitmap.height).let { px ->
+        bitmap.getPixels(px, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        Pipeline.artBox(px, bitmap.width, bitmap.height)
+    }
     val colorSpace: ColorSpace = if (bitmap.colorSpace?.name == ColorSpace.get(ColorSpace.Named.DISPLAY_P3).name)
         ColorSpace.get(ColorSpace.Named.DISPLAY_P3) else ColorSpace.get(ColorSpace.Named.SRGB)
     val isP3 get() = colorSpace == ColorSpace.get(ColorSpace.Named.DISPLAY_P3)
@@ -27,12 +32,15 @@ class Source(val bitmap: Bitmap, val name: String) {
 object IconRenderer {
     fun render(src: Source, side: Int, recipe: Recipe): Bitmap {
         val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888, true, src.colorSpace)
-        val (dx, dy, dw, dh) = Pipeline.fit(src.bitmap.width, src.bitmap.height, side, recipe.size).toList()
-        Canvas(out).drawBitmap(src.bitmap, null, Rect(dx, dy, dx + dw, dy + dh), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
-        // raw premultiplied RGBA in the bitmap's own colour space (getPixels would convert to sRGB)
-        val buf = ByteBuffer.allocate(side * side * 4)
-        out.copyPixelsToBuffer(buf)
-        val px = buf.array()
+        fun draw(zoom: Float): ByteArray {
+            val (dx, dy, dw, dh) = Pipeline.place(src.bitmap.width, src.bitmap.height, src.box, side, recipe.size, zoom).toList()
+            out.eraseColor(0)
+            Canvas(out).drawBitmap(src.bitmap, null, Rect(dx, dy, dx + dw, dy + dh), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+            // raw premultiplied RGBA in the bitmap's own colour space (getPixels would convert to sRGB)
+            return ByteBuffer.allocate(side * side * 4).also { out.copyPixelsToBuffer(it) }.array()
+        }
+        var px = draw(1f)
+        if (recipe.zoom > 1.0005f) px = draw(recipe.zoom).also { Pipeline.clipToOutline(px, it) }
         Pipeline.apply(px, side, recipe)
         out.copyPixelsFromBuffer(ByteBuffer.wrap(px))
         return out

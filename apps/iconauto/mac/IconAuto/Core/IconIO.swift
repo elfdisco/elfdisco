@@ -8,6 +8,7 @@ struct SourceIcon: @unchecked Sendable {
     let image: CGImage
     let name: String           // file name without extension, for export names
     let colorSpace: CGColorSpace
+    let box: CGRect            // the artwork's own bounds, top-down pixels (see IconIO.artBox)
     var isP3: Bool { colorSpace.name == CGColorSpace.displayP3 }
     var pixelSize: Int { min(image.width, image.height) }
 }
@@ -41,7 +42,23 @@ enum IconIO {
     static func make(_ img: CGImage, name: String) -> SourceIcon {
         let p3 = img.colorSpace?.name == CGColorSpace.displayP3
         let cs = CGColorSpace(name: p3 ? CGColorSpace.displayP3 : CGColorSpace.sRGB)!
-        return SourceIcon(image: img, name: name, colorSpace: cs)
+        return SourceIcon(image: img, name: name, colorSpace: cs, box: artBox(img))
+    }
+
+    /// The box around pixels at least half opaque. Transparent margins and faint shadows (an icon
+    /// that was already padded, or already through IconAuto) don't count, so "Icon size" is the
+    /// size of the icon itself. Same rule as `artBox` in the web tool.
+    static func artBox(_ img: CGImage) -> CGRect {
+        let w = img.width, h = img.height, all = CGRect(x: 0, y: 0, width: w, height: h)
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue),
+              let data = ctx.data else { return all }
+        ctx.draw(img, in: all)   // memory rows are top-down
+        let p = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
+        var x0 = w, y0 = h, x1 = -1, y1 = -1
+        for y in 0..<h { for x in 0..<w where p[(y * w + x) * 4 + 3] >= 128 { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y) } }
+        return x1 < 0 ? all : CGRect(x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1)
     }
 
     static func writePNG(_ img: CGImage, to url: URL) throws {

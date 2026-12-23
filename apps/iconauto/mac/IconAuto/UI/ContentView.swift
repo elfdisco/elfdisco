@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     @Bindable var editor: Editor
-    @AppStorage("background") private var background: Backdrop = .dark
+    @AppStorage("backdrop") private var background: Backdrop = .both
 
     var body: some View {
         HStack(spacing: 0) {
@@ -60,10 +60,11 @@ struct ExportMenu: View {
 // MARK: - preview
 
 enum Backdrop: String, CaseIterable, Identifiable {
-    case dark, light, wallpaper, checker, dock
+    case both, dark, light, wallpaper, checker, dock
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .both: "Dark and light (edge light shows on the dark half, shadow on the light half)"
         case .dark: "Dark"; case .light: "Light"; case .wallpaper: "Wallpaper"; case .checker: "Transparency"; case .dock: "In the Dock"
         }
     }
@@ -156,6 +157,7 @@ struct BackdropView: View {
     let kind: Backdrop
     var body: some View {
         switch kind {
+        case .both: HStack(spacing: 0) { BackdropView(kind: .dark); BackdropView(kind: .light) }
         case .dark, .dock: Color(red: 0.08, green: 0.08, blue: 0.10)
         case .light: Color(red: 0.925, green: 0.918, blue: 0.94)
         case .wallpaper:
