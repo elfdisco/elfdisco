@@ -180,6 +180,18 @@
             <input type="range" id="even" min="0" max="1" step="0.01">
           </div>
           <div class="ctl">
+            <div class="lab"><span>Light angle</span><b id="v_angle"></b></div>
+            <input type="range" id="angle" min="-180" max="180" step="1">
+          </div>
+          <div class="ctl">
+            <div class="lab"><span>Focus</span><b id="v_focus"></b></div>
+            <input type="range" id="focus" min="1" max="4" step="0.05">
+          </div>
+          <div class="ctl">
+            <div class="lab"><span>Opposite edge</span><b id="v_far"></b></div>
+            <input type="range" id="far" min="0" max="1" step="0.01">
+          </div>
+          <div class="ctl">
             <div class="lab"><span>Thickness</span><b id="v_thick"></b></div>
             <input type="range" id="thick" min="0.002" max="0.03" step="0.001">
           </div>
@@ -239,8 +251,8 @@
   var PRESET={
     // Android: launchers draw other apps' icons edge to edge, so the art is as big as the shadow allows
     // (about 25 px of margin at 1024, so the shadow fades out before the edge instead of being cut off)
-    web:{ size:0.95, zoom:1, bright:0.30, even:0.70, thick:0.006, soft:0.004, shop:0.30, shbl:0.016, shoff:0.005 },
-    mac:{ size:824/1024, zoom:1, bright:0.26, even:0.75, thick:0.006, soft:0.004, shop:0.30, shbl:20/1024, shoff:10/1024 }
+    web:{ size:0.95, zoom:1, bright:0.30, even:0.70, angle:0, focus:1, far:0, thick:0.006, soft:0.004, shop:0.30, shbl:0.016, shoff:0.005 },
+    mac:{ size:824/1024, zoom:1, bright:0.26, even:0.75, angle:0, focus:1, far:0, thick:0.006, soft:0.004, shop:0.30, shbl:20/1024, shoff:10/1024 }
   };
   var mode="web";
   var o=Object.assign({},PRESET.web);
@@ -371,12 +383,24 @@
     var bb=Math.max(0,Math.round(opt.soft*S));
     var bandB=boxBlur(band,S,S,bb);
 
-    var floor=opt.bright*opt.even;
-    var x,y,inten,a,k,ia,wl,t;
+    // Light: each edge pixel is lit by how much its outward direction faces the light.
+    // The direction comes from the slope of the softly blurred shape, so a flat side is lit evenly
+    // and corners pick up the angle, as on Apple's icons. angle 0 = light from the top, −45 = top-left.
+    // focus = how tightly the light gathers where it lands (1 = wraps halfway round, 4 = a tight glint).
+    // far = a second highlight on the opposite edge (1 = as bright as the near one).
+    var floor=opt.bright*opt.even, th=opt.angle*Math.PI/180, Lx=Math.sin(th), Ly=-Math.cos(th);
+    var G=gaussBlur(A,S,S,Math.max(1.5,opt.thick*S)), half=(S-1)/2;
+    var x,y,inten,a,k,ia,wl,gx,gy,m,d,f;
     for(y=0;y<S;y++){
       for(x=0;x<S;x++){
         i=y*S+x;
-        t=y/(S-1); inten=opt.bright-(opt.bright-floor)*t;
+        if(bandB[i]<=0) continue;
+        gx=(x>0?G[i-1]:G[i])-(x<S-1?G[i+1]:G[i]); gy=(y>0?G[i-S]:G[i])-(y<S-1?G[i+S]:G[i]);
+        m=Math.sqrt(gx*gx+gy*gy);
+        if(m<1e-3){ gx=x-half; gy=y-half; m=Math.sqrt(gx*gx+gy*gy)||1; }
+        d=(gx*Lx+gy*Ly)/m;
+        f=Math.max(Math.pow((1+d)/2,opt.focus), opt.far*Math.pow((1-d)/2,opt.focus));
+        inten=floor+(opt.bright-floor)*f;
         a=(bandB[i]/255)*inten;
         if(a>0){ k=i*4; ia=1-a; wl=255*a;
           px[k]=px[k]*ia+wl; px[k+1]=px[k+1]*ia+wl; px[k+2]=px[k+2]*ia+wl; }
@@ -415,11 +439,20 @@
   }
 
   // ---- UI bindings ----
+  // where the light comes from, in words: 0° top, −45° top-left, 90° right, ±180° bottom
+  function angleLabel(x){
+    var n=["top","top-right","right","bottom-right","bottom","bottom-left","left","top-left"];
+    var a=Math.round(x), i=((Math.round(a/45)%8)+8)%8;
+    return (a>0?"+":"")+a+"° · "+n[i]+(a%45===0?"":"-ish");
+  }
   var bind=[
     ["size","v_size",function(x){return (Math.round(x*1000)/10)+"%";}],
     ["zoom","v_zoom",function(x){return Math.round(x*100)+"%";}],
     ["bright","v_bright",function(x){return Math.round(x*100)+"%";}],
     ["even","v_even",function(x){return Math.round(x*100)+"%";}],
+    ["angle","v_angle",angleLabel],
+    ["focus","v_focus",function(x){return x.toFixed(1)+"×";}],
+    ["far","v_far",function(x){return Math.round(x*100)+"%";}],
     ["thick","v_thick",function(x){return (x*1000).toFixed(1);}],
     ["soft","v_soft",function(x){return (x*1000).toFixed(1);}],
     ["shop","v_shop",function(x){return Math.round(x*100)+"%";}],

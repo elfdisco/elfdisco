@@ -1,0 +1,102 @@
+package com.elfdisco.iconauto.core
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.os.Process
+import android.util.DisplayMetrics
+import android.util.Xml
+import org.xmlpull.v1.XmlPullParser
+
+/**
+ * Icons to start from: the apps on this phone, and what each installed icon pack draws for them.
+ * A launcher's "choose image" doesn't say which app is being changed, so you pick the app here.
+ */
+object AppIcons {
+    class App(val label: String, val component: ComponentName, val icon: () -> Drawable)
+    class Variant(val label: String, val drawable: Drawable)
+    class Pack(val packageName: String, val label: String)
+
+    /** Every app with a launcher icon, A to Z. */
+    fun apps(context: Context): List<App> {
+        val la = context.getSystemService(LauncherApps::class.java)
+        return la.getActivityList(null, Process.myUserHandle())
+            .filter { it.componentName.packageName != context.packageName }
+            .map { info -> App(info.label.toString(), info.componentName) { info.getIcon(DisplayMetrics.DENSITY_XXXHIGH) } }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    /** The ways launchers find icon packs (Nova, ADW, Apex, Go and the templates built for them). */
+    private val packIntents = listOf(
+        Intent("com.novalauncher.THEME"),
+        Intent("org.adw.launcher.THEMES"),
+        Intent("org.adw.launcher.icons.ACTION_PICK_ICON"),
+        Intent("com.gau.go.launcherex.theme"),
+        Intent(Intent.ACTION_MAIN).addCategory("com.anddoes.launcher.THEME"),
+    )
+
+    fun packs(context: Context): List<Pack> {
+        val pm = context.packageManager
+        return packIntents.flatMap { pm.queryIntentActivities(it, 0) }
+            .distinctBy { it.activityInfo.packageName }
+            .filter { it.activityInfo.packageName != context.packageName }
+            .map { Pack(it.activityInfo.packageName, it.activityInfo.applicationInfo.loadLabel(pm).toString()) }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    /** The app's own icon, then each installed pack's version of it. */
+    fun variants(context: Context, app: App): List<Variant> {
+        val own = Variant("As installed", app.icon())
+        return listOf(own) + packs(context).mapNotNull { p ->
+            runCatching { packIcon(context, p, app.component)?.let { Variant(p.label, it) } }.getOrNull()
+        }
+    }
+
+    private val filters = HashMap<String, Map<String, String>>()
+
+    /** What this pack draws for this app, from its appfilter (component → drawable name). */
+    private fun packIcon(context: Context, pack: Pack, cn: ComponentName): Drawable? {
+        val res = context.packageManager.getResourcesForApplication(pack.packageName)
+        val map = synchronized(filters) { filters.getOrPut(pack.packageName) { appFilter(context, pack.packageName, res) } }
+        val name = map["${cn.packageName}/${cn.className}"]
+            ?: map.entries.firstOrNull { it.key.startsWith(cn.packageName + "/") }?.value
+            ?: return null
+        val id = res.getIdentifier(name, "drawable", pack.packageName).takeIf { it != 0 }
+            ?: res.getIdentifier(name, "mipmap", pack.packageName).takeIf { it != 0 } ?: return null
+        return res.getDrawableForDensity(id, DisplayMetrics.DENSITY_XXXHIGH, null)
+    }
+
+    private fun appFilter(context: Context, pkg: String, res: Resources): Map<String, String> {
+        val parser: XmlPullParser = res.getIdentifier("appfilter", "xml", pkg).takeIf { it != 0 }?.let { res.getXml(it) }
+            ?: runCatching {
+                Xml.newPullParser().apply { setInput(context.createPackageContext(pkg, 0).assets.open("appfilter.xml"), null) }
+            }.getOrNull() ?: return emptyMap()
+        val out = HashMap<String, String>()
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            if (parser.eventType != XmlPullParser.START_TAG || parser.name != "item") continue
+            val comp = parser.getAttributeValue(null, "component") ?: continue
+            val drawable = parser.getAttributeValue(null, "drawable") ?: continue
+            val key = comp.removePrefix("ComponentInfo{").removeSuffix("}")
+            out.putIfAbsent(key, drawable)
+        }
+        return out
+    }
+
+    /**
+     * A picture to edit. A pack's bitmap is used at its own size (so a small one is flagged as
+     * soft); the phone's own adaptive and vector icons are drawn at 1024 px, in the phone's icon shape.
+     */
+    fun bitmap(d: Drawable): Bitmap {
+        if (d is BitmapDrawable && d.bitmap != null) return d.bitmap.copy(Bitmap.Config.ARGB_8888, false)
+        val side = 1024
+        return Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also { b ->
+            d.setBounds(0, 0, side, side); d.draw(Canvas(b))
+        }
+    }
+}

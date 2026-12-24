@@ -23,10 +23,16 @@ apps must reproduce the same pipeline so output matches across all three.
 4. **Band**: `max(0, A − eroded)` — a ring hugging the inside edge. (Earlier bug: this
    must be `A − eroded`, not the reverse, or the ring is empty.)
 5. **Soften**: box-blur the band by `round(soft × S)` px, twice (≈ gaussian).
-6. **Intensity** per pixel, brightest at the top: `inten = bright − (bright − floor) · (y/(S−1))`,
-   `floor = bright × even`. (A "diagonal" option was removed on 24 Dec 2026: at the approved
-   evenness it changed the edge by under 11 of 255 grey levels, and Icon Composer exports already
-   carry Apple's own light direction.)
+6. **Light** per edge pixel. The outward direction `n` is the slope of the shape blurred with
+   `gaussBlur(A, σ = max(1.5, thick × S))`: `gx = G[x−1] − G[x+1]`, `gy = G[y−1] − G[y+1]` (edge pixels
+   repeat), normalised; if its length is under 0.001, use the direction from the canvas centre.
+   The light comes from `angle` degrees (0 top, −45 top-left, +90 right): `L = (sin a, −cos a)`.
+   With `d = n·L`: `f = max(((1+d)/2)^focus, far · ((1−d)/2)^focus)` and
+   `inten = floor + (bright − floor) · f`, `floor = bright × even`.
+   A flat side is lit evenly and the corners pick up the angle, as on Apple's icons. `focus` gathers
+   the light toward where it lands; `far` adds the second highlight on the opposite edge.
+   At the defaults (0°, focus 1, far 0) this matches the earlier top-to-bottom gradient within
+   0.08%. (Replaced a top/diagonal switch on 24 Dec 2026.)
 7. **Rim**: paint white over the art with opacity `(band/255) · inten` using normal
    source-over (NOT screen — screen ignores the opacity and the floor control stops working).
 8. **Shadow**: take the fitted alpha A (step 2), gaussian-blur it with
@@ -46,6 +52,9 @@ screenshots) is processed and saved as Display P3; anything else as sRGB.
 |---|---|---|---|
 | size  | art's box as fraction of canvas | 0.95 | 824/1024 (Apple grid) |
 | zoom  | picture inside the outline | 1 | 1 |
+| angle | light direction, degrees | 0 | 0 |
+| focus | how tightly the light gathers | 1 | 1 |
+| far   | opposite-edge highlight | 0 | 0 |
 | bright| peak rim opacity | 0.30 | 0.26 |
 | even  | floor = even × bright (lit corners) | 0.70 | 0.75 |
 | thick | rim thickness (×S) | 0.006 | 0.006 |
@@ -72,7 +81,8 @@ and shadow (confirmed 23 Dec 2026). The Mac app also writes a full `.icns` (icon
 ## Test images
 `test/fixture-dark.png` is a made-up dark icon (no third-party logos in the public repo).
 `test/expected-web-1024.png` and `test/expected-mac-1024.png` are the web tool's output for it,
-exported from the page. The Mac and Android apps are checked against these, laid on a dark
+exported from the page; `test/expected-web-light-1024.png` is Android/Web with the light turned
+(angle −45, focus 3, far 0.8, evenness 0.15, brightness 0.45). The Mac and Android apps are checked against these, laid on a dark
 background: they pass at RMS difference ≤ 0.3% and ≤ 0.5% of pixels more than 2% off. The only
 differences are the outline's anti-aliasing, where each platform scales the artwork its own way.
 

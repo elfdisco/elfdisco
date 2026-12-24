@@ -1,6 +1,10 @@
 package com.elfdisco.iconauto.core
 
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -15,14 +19,19 @@ data class Recipe(
     val zoom: Float,    // the picture enlarged inside the icon's outline (1 = as it is)
     val bright: Float, val even: Float,
     val thick: Float, val soft: Float, val shop: Float, val shbl: Float, val shoff: Float,
+    val angle: Float = 0f,  // where the light comes from, degrees: 0 top, −45 top-left, 90 right
+    val focus: Float = 1f,  // how tightly the light gathers where it lands (1 wide … 4 a tight glint)
+    val far: Float = 0f,    // a second highlight on the opposite edge (1 = as bright as the near one)
 ) {
-    fun values() = listOf(size, zoom, bright, even, thick, soft, shop, shbl, shoff)
+    /** For saving. New values go on the end, so settings saved by an older version still load. */
+    fun values() = listOf(size, zoom, bright, even, thick, soft, shop, shbl, shoff, angle, focus, far)
     companion object {
         /** Launchers draw other apps' icons edge to edge, so the art is as big as the shadow allows. */
         val WEB = Recipe(0.95f, 1f, 0.30f, 0.70f, 0.006f, 0.004f, 0.30f, 0.016f, 0.005f)
         /** Apple's macOS grid: 824 × 824 body on 1024, shadow black 30%, σ 10 px, 10 px down. */
         val MAC = Recipe(824f / 1024, 1f, 0.26f, 0.75f, 0.006f, 0.004f, 0.30f, 20f / 1024, 10f / 1024)
-        fun of(v: List<Float>) = Recipe(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8])
+        fun of(v: List<Float>) = Recipe(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8],
+            v.getOrElse(9) { 0f }, v.getOrElse(10) { 1f }, v.getOrElse(11) { 0f })
     }
 }
 
@@ -43,12 +52,23 @@ object Pipeline {
         var band = FloatArray(n) { max(0f, a[it] - er[it]) }
         band = boxBlur(band, S, S, (r.soft * S).roundToInt())
 
+        // edge light: each edge pixel is lit by how much its outward direction (the slope of the
+        // softly blurred shape) faces the light
         val floorV = r.bright * r.even
-        val last = (S - 1).toFloat()
+        val half = (S - 1) / 2f
+        val th = r.angle * PI / 180
+        val lx = sin(th).toFloat(); val ly = (-cos(th)).toFloat()
+        val g = gaussBlur(a, S, S, max(1.5f, r.thick * S))
         for (y in 0 until S) for (x in 0 until S) {
             val i = y * S + x
-            val inten = r.bright - (r.bright - floorV) * (y / last)
-            val al = band[i] / 255f * inten
+            if (band[i] <= 0f) continue
+            var gx = (if (x > 0) g[i - 1] else g[i]) - (if (x < S - 1) g[i + 1] else g[i])
+            var gy = (if (y > 0) g[i - S] else g[i]) - (if (y < S - 1) g[i + S] else g[i])
+            var m = sqrt(gx * gx + gy * gy)
+            if (m < 1e-3f) { gx = x - half; gy = y - half; m = max(1f, sqrt(gx * gx + gy * gy)) }
+            val d = (gx * lx + gy * ly) / m
+            val f = max(((1 + d) / 2).pow(r.focus), r.far * ((1 - d) / 2).pow(r.focus))
+            val al = band[i] / 255f * (floorV + (r.bright - floorV) * f)
             if (al <= 0f) continue
             val k = i * 4
             val alpha = (px[k + 3].toInt() and 0xFF).toFloat()

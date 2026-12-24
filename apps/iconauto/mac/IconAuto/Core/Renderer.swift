@@ -43,13 +43,22 @@ enum Renderer {
         for i in 0..<N { band[i] = max(0, A[i] - er[i]) }
         band = boxBlur(band, S, S, Int((r.soft * Double(S)).rounded()))
 
-        // 6–7. directional edge light
-        let bright = Float(r.bright), floor = Float(r.bright * r.even), last = Float(S - 1)
+        // 6–7. directional edge light: each edge pixel is lit by how much its outward direction
+        //      (the slope of the softly blurred shape) faces the light
+        let bright = Float(r.bright), floor = Float(r.bright * r.even), half = Float(S - 1) / 2
+        let th = r.angle * .pi / 180, Lx = Float(sin(th)), Ly = Float(-cos(th)), focus = Float(r.focus), far = Float(r.far)
+        let G = gaussBlur(A, S, S, max(1.5, Float(r.thick * Double(S))))
         for y in 0..<S {
             for x in 0..<S {
                 let i = y * S + x
-                let inten = bright - (bright - floor) * (Float(y) / last)
-                let a = band[i] / 255 * inten
+                guard band[i] > 0 else { continue }
+                var gx = (x > 0 ? G[i - 1] : G[i]) - (x < S - 1 ? G[i + 1] : G[i])
+                var gy = (y > 0 ? G[i - S] : G[i]) - (y < S - 1 ? G[i + S] : G[i])
+                var m = (gx * gx + gy * gy).squareRoot()
+                if m < 1e-3 { gx = Float(x) - half; gy = Float(y) - half; m = max(1, (gx * gx + gy * gy).squareRoot()) }
+                let d = (gx * Lx + gy * Ly) / m
+                let f = max(pow((1 + d) / 2, focus), far * pow((1 - d) / 2, focus))
+                let a = band[i] / 255 * (floor + (bright - floor) * f)
                 guard a > 0 else { continue }
                 let k = i * 4, al = Float(px[k + 3])
                 for c in 0..<3 { px[k + c] = clamp(Float(px[k + c]) * (1 - a) + a * al) }

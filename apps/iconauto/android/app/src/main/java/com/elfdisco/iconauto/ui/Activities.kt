@@ -9,8 +9,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.FileProvider
 import com.elfdisco.iconauto.core.IconRenderer
@@ -64,8 +62,10 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Opened by a launcher's "change icon → choose image" (Nova, Lawnchair and others): choose the
- * source, adjust it, and "Use this icon" hands the finished icon straight back to the launcher.
+ * Opened by a launcher's "change icon → choose image" (in Nova: Edit → tap the icon → Gallery
+ * apps → IconAuto). The launcher doesn't say which app it is changing, so this opens on the list
+ * of apps: pick the app, then its own icon or an icon pack's version (or a picture from Photos),
+ * adjust it, and "Use this icon" hands the finished icon straight back to the launcher.
  */
 class PickActivity : ComponentActivity() {
     private val model: EditorModel by viewModels()
@@ -87,13 +87,8 @@ class PickActivity : ComponentActivity() {
                     finish()
                 }
             },
+            onCancel = { finish() },
         )
-        setContent { IconAutoTheme { EditorScreen(model, actions) } }
-        // straight into the photo picker: choosing the source is always the first step here
-        if (savedInstanceState == null) firstPick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-    }
-
-    private val firstPick = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) model.open(uri) else if (model.state.value.source == null) finish()
+        setContent { IconAutoTheme { EditorScreen(model, actions, startWithChooser = true) } }
     }
 }

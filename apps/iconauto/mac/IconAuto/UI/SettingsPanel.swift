@@ -18,7 +18,10 @@ struct SettingsPanel: View {
                 }
                 SettingsGroup("Edge light") {
                     SliderRow("Brightness", value: $editor.recipe.bright, in: 0...0.7) { "\(Int(($0 * 100).rounded()))%" }
-                    SliderRow("Evenness", value: $editor.recipe.even, in: 0...1, help: "How lit the bottom edge stays compared with the top") { "\(Int(($0 * 100).rounded()))%" }
+                    SliderRow("Evenness", value: $editor.recipe.even, in: 0...1, help: "How lit the side away from the light stays") { "\(Int(($0 * 100).rounded()))%" }
+                    SliderRow("Light angle", value: $editor.recipe.angle, in: -180...180, help: "Where the light comes from: 0° top, −45° top-left, +90° right") { angleLabel($0) }
+                    SliderRow("Focus", value: $editor.recipe.focus, in: 1...4, help: "How tightly the light gathers where it lands") { "\(fmt($0, 1))×" }
+                    SliderRow("Opposite edge", value: $editor.recipe.far, in: 0...1, help: "A second highlight on the far side, as on Apple's icons") { "\(Int(($0 * 100).rounded()))%" }
                     SliderRow("Thickness", value: $editor.recipe.thick, in: 0.002...0.03) { fmt($0 * 1000, 1) }
                     SliderRow("Softness", value: $editor.recipe.soft, in: 0...0.02) { fmt($0 * 1000, 1) }
                 }
@@ -76,4 +79,11 @@ private struct SliderRow: View {
         }
         .help(help ?? title)
     }
+}
+
+/// Where the light comes from, in words: "−45° · top-left".
+func angleLabel(_ x: Double) -> String {
+    let names = ["top", "top-right", "right", "bottom-right", "bottom", "bottom-left", "left", "top-left"]
+    let a = Int(x.rounded()), i = ((Int((Double(a) / 45).rounded()) % 8) + 8) % 8
+    return "\(a > 0 ? "+" : "")\(a)° · \(names[i])\(a % 45 == 0 ? "" : "-ish")"
 }

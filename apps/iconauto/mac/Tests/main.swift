@@ -13,3 +13,8 @@ for mode in Mode.allCases {
     print("\(mode.rawValue): \(String(format: "%.2f", Date().timeIntervalSince(t)))s")
     if mode == .mac { try IconIO.writeICNS(from: img, colorSpace: src.colorSpace, to: out.appendingPathComponent("test.icns")) }
 }
+// the light turned to the top-left, focused, with a glint on the opposite edge
+var light = Recipe.web
+light.angle = -45; light.focus = 3; light.far = 0.8; light.even = 0.15; light.bright = 0.45
+try IconIO.writePNG(Renderer.render(src.image, box: src.box, side: 1024, recipe: light, colorSpace: src.colorSpace)!,
+                    to: out.appendingPathComponent("mac-web-light-1024.png"))

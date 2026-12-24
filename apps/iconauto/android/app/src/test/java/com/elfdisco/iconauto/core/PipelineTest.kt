@@ -55,10 +55,10 @@ class PipelineTest {
         return FloatArray(3) { c -> rgb[c] * a + bg[c] * (1 - a) }
     }
 
-    private fun check(mode: Mode, expected: String) {
+    private fun check(mode: Mode, expected: String, recipe: Recipe = mode.preset) {
         val src = res("fixture-dark.png")
         val exp = res(expected)
-        val got = render(src, mode.preset)
+        val got = render(src, recipe)
         val S = 1024
         var sq = 0.0; var off = 0
         for (y in 0 until S) for (x in 0 until S) {
@@ -68,13 +68,16 @@ class PipelineTest {
             if (worst > 0.02f) off++
         }
         val rmse = sqrt(sq / (S * S * 3)); val share = off.toDouble() / (S * S)
-        println("${mode.name}: overall %.3f%%, off by >2%%: %.3f%% of pixels".format(rmse * 100, share * 100))
+        println("$expected: overall %.3f%%, off by >2%%: %.3f%% of pixels".format(rmse * 100, share * 100))
         assertTrue("overall difference too large: $rmse", rmse <= 0.003)
         assertTrue("too many pixels differ: $share", share <= 0.005)
     }
 
     @Test fun webModeMatchesWebTool() = check(Mode.WEB, "expected-web-1024.png")
     @Test fun macModeMatchesWebTool() = check(Mode.MAC, "expected-mac-1024.png")
+    /** The light turned to the top-left, focused, with a glint on the opposite edge. */
+    @Test fun turnedLightMatchesWebTool() = check(Mode.WEB, "expected-web-light-1024.png",
+        Recipe.WEB.copy(angle = -45f, focus = 3f, far = 0.8f, even = 0.15f, bright = 0.45f))
 
     @Test fun edgeLightBandIsNotEmpty() {   // the original bug: a reversed subtraction left the band empty
         val S = 64

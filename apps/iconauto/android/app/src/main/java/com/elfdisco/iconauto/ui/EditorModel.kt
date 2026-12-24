@@ -64,6 +64,11 @@ class EditorModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Start from a picture that's already in memory (an app's icon). */
+    fun use(bitmap: Bitmap, name: String) {
+        _state.update { it.copy(source = Source(bitmap, name.replace(Regex("[^A-Za-z0-9._-]+"), "-").trim('-').ifEmpty { "icon" }), preview = null, loading = false, error = null) }
+    }
+
     fun setMode(m: Mode) { _state.update { it.copy(mode = m) }; save() }
     fun edit(f: (Recipe) -> Recipe) { _state.update { it.copy(recipes = it.recipes + (it.mode to f(it.recipe))) }; save() }
     fun reset() = edit { _state.value.mode.preset }
@@ -94,7 +99,7 @@ class EditorModel(app: Application) : AndroidViewModel(app) {
     private fun restore(): State {
         val mode = runCatching { Mode.valueOf(prefs.getString("mode", "WEB")!!) }.getOrDefault(Mode.WEB)
         val recipes = Mode.entries.associateWith { m ->
-            prefs.getString("recipe2.${m.name}", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 9 }?.let(Recipe::of)
+            prefs.getString("recipe2.${m.name}", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size >= 9 }?.let(Recipe::of)
                 ?: m.preset
         }
         return State(mode = mode, recipes = recipes)

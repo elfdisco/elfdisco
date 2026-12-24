@@ -102,12 +102,25 @@ enum class Backdrop(val title: String) { BOTH("Dark and light"), DARK("Dark"), L
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditorScreen(model: EditorModel, primary: PrimaryActions) {
+fun EditorScreen(model: EditorModel, primary: PrimaryActions, startWithChooser: Boolean = false) {
     val st by model.state.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(model::open) }
-    val choose = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    var choosing by rememberSaveable { mutableStateOf(startWithChooser) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { choosing = false; model.open(it) } }
+    val photos = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val choose = { choosing = true }
     var backdrop by rememberSaveable { mutableStateOf(Backdrop.BOTH) }
+
+    if (choosing) {
+        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+            StartChooser(
+                onPicked = { bmp, name -> choosing = false; model.use(bmp, name) },
+                onPhotos = photos,
+                onClose = { choosing = false; if (st.source == null) primary.onCancel?.invoke() },
+            )
+        }
+        return
+    }
 
     LaunchedEffect(st.error) { st.error?.let { snack.showSnackbar(it); model.clearError() } }
     val note = primary.message.value
@@ -117,7 +130,7 @@ fun EditorScreen(model: EditorModel, primary: PrimaryActions) {
         topBar = {
             TopAppBar(
                 title = { Text(primary.title, style = MaterialTheme.typography.headlineSmall, color = headColor()) },
-                actions = { if (st.source != null) IconButton(onClick = choose) { Icon(Icons.Outlined.AddPhotoAlternate, "Choose another icon") } },
+                actions = { if (st.source != null) IconButton(onClick = choose) { Icon(Icons.Outlined.AddPhotoAlternate, "Start from another icon") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -127,7 +140,7 @@ fun EditorScreen(model: EditorModel, primary: PrimaryActions) {
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (st.source == null) {
-                Empty(loading = st.loading, onChoose = choose)
+                Empty(loading = st.loading, onApp = choose, onPhotos = photos)
                 return@Column
             }
             PreviewCard(st.preview, backdrop, onBackdrop = { backdrop = it }, info = sourceInfo(st))
@@ -145,6 +158,7 @@ class PrimaryActions(
     val onSave: (suspend () -> Unit)?,
     val onShare: (suspend () -> Unit)?,
     val onUse: (suspend () -> Unit)?,
+    val onCancel: (() -> Unit)? = null,
 ) { val message = mutableStateOf<String?>(null) }
 
 private fun sourceInfo(st: EditorModel.State): String {
@@ -156,7 +170,7 @@ private fun sourceInfo(st: EditorModel.State): String {
 }
 
 @Composable
-private fun Empty(loading: Boolean, onChoose: () -> Unit) {
+private fun Empty(loading: Boolean, onApp: () -> Unit, onPhotos: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         if (loading) { CircularProgressIndicator(); return@Column }
         Text("Make app icons read cleanly", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
@@ -164,8 +178,12 @@ private fun Empty(loading: Boolean, onChoose: () -> Unit) {
         Text("IconAuto fits an icon, adds a soft edge light and a grounding shadow, and can size it for the macOS Dock.",
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onChoose, modifier = Modifier.height(52.dp)) {
-            Icon(Icons.Outlined.AddPhotoAlternate, null); Spacer(Modifier.width(8.dp)); Text("Choose an icon", fontSize = 16.sp)
+        Button(onClick = onApp, modifier = Modifier.height(52.dp)) {
+            Icon(Icons.Outlined.GridView, null); Spacer(Modifier.width(8.dp)); Text("Start from an app's icon", fontSize = 16.sp)
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(onClick = onPhotos, modifier = Modifier.height(52.dp)) {
+            Icon(Icons.Outlined.AddPhotoAlternate, null); Spacer(Modifier.width(8.dp)); Text("Choose a picture", fontSize = 16.sp)
         }
     }
 }
@@ -286,6 +304,9 @@ private fun Settings(r: Recipe, mode: Mode, isDefault: Boolean, edit: ((Recipe) 
     Group("Edge light")
     SliderRow("Brightness", r.bright, 0f..0.7f, "${(r.bright * 100).toInt()}%") { v -> edit { it.copy(bright = v) } }
     SliderRow("Evenness", r.even, 0f..1f, "${(r.even * 100).toInt()}%") { v -> edit { it.copy(even = v) } }
+    SliderRow("Light angle", r.angle, -180f..180f, angleLabel(r.angle)) { v -> edit { it.copy(angle = v) } }
+    SliderRow("Focus", r.focus, 1f..4f, "%.1f×".format(r.focus)) { v -> edit { it.copy(focus = v) } }
+    SliderRow("Opposite edge", r.far, 0f..1f, "${(r.far * 100).roundToInt()}%") { v -> edit { it.copy(far = v) } }
     SliderRow("Thickness", r.thick, 0.002f..0.03f, "%.1f".format(r.thick * 1000)) { v -> edit { it.copy(thick = v) } }
     SliderRow("Softness", r.soft, 0f..0.02f, "%.1f".format(r.soft * 1000)) { v -> edit { it.copy(soft = v) } }
     Group("Shadow")
@@ -295,6 +316,13 @@ private fun Settings(r: Recipe, mode: Mode, isDefault: Boolean, edit: ((Recipe) 
     TextButton(onClick = reset, enabled = !isDefault, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Text("Reset to ${mode.title} defaults")
     }
+}
+
+/** Where the light comes from, in words: "−45° · top-left". */
+private fun angleLabel(x: Float): String {
+    val names = listOf("top", "top-right", "right", "bottom-right", "bottom", "bottom-left", "left", "top-left")
+    val a = x.roundToInt(); val i = (((a / 45f).roundToInt() % 8) + 8) % 8
+    return "${if (a > 0) "+" else ""}$a° · ${names[i]}${if (a % 45 == 0) "" else "-ish"}"
 }
 
 @Composable

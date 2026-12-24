@@ -13,7 +13,7 @@ out=$(mktemp -d)
 swiftc -O -o "$out/parity" IconAuto/Core/Recipe.swift IconAuto/Core/Renderer.swift IconAuto/Core/IconIO.swift Tests/main.swift
 "$out/parity" "$T/fixture-dark.png" "$out"
 fail=0
-for m in web mac; do
+for m in web mac web-light; do
   magick "$T/expected-$m-1024.png" -background '#15151a' -flatten "$out/a.png"
   magick "$out/mac-$m-1024.png" -background '#15151a' -flatten "$out/b.png"
   rmse=$( (compare -metric RMSE "$out/a.png" "$out/b.png" null: 2>&1 || true) | sed -E 's/.*\(([0-9.e-]+)\).*/\1/')
