@@ -61,6 +61,50 @@ object AppIcons {
     }
 
     private val filters = HashMap<String, Map<String, String>>()
+    private val lists = HashMap<String, List<String>>()
+
+    /** One icon in a pack, by its drawable name ("google_chrome" reads as "google chrome"). */
+    class PackIcon(val pack: Pack, val name: String) { val label = name.replace('_', ' ').trim() }
+
+    /** Every icon in a pack: its drawable.xml (the list a launcher shows), or failing that its appfilter. */
+    fun packIcons(context: Context, pack: Pack): List<PackIcon> {
+        val names = synchronized(lists) {
+            lists.getOrPut(pack.packageName) {
+                runCatching {
+                    val res = context.packageManager.getResourcesForApplication(pack.packageName)
+                    xmlNames(context, pack.packageName, res, "drawable", "drawable")
+                        .ifEmpty { appFilter(context, pack.packageName, res).values.toList() }
+                        .distinct()
+                }.getOrDefault(emptyList())
+            }
+        }
+        return names.map { PackIcon(pack, it) }
+    }
+
+    /** Pack icons whose name has every word typed, across all packs. */
+    fun search(context: Context, packs: List<Pack>, query: String, limit: Int = 300): List<PackIcon> {
+        val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (words.isEmpty()) return emptyList()
+        return packs.asSequence().flatMap { packIcons(context, it).asSequence() }
+            .filter { i -> val l = i.label.lowercase(); words.all { it in l } }
+            .take(limit).toList()
+    }
+
+    fun load(context: Context, icon: PackIcon): Drawable? = runCatching {
+        val res = context.packageManager.getResourcesForApplication(icon.pack.packageName)
+        drawableNamed(res, icon.pack.packageName, icon.name)
+    }.getOrNull()
+
+    private fun xmlNames(context: Context, pkg: String, res: Resources, file: String, attr: String): List<String> {
+        val parser: XmlPullParser = res.getIdentifier(file, "xml", pkg).takeIf { it != 0 }?.let { res.getXml(it) }
+            ?: runCatching { Xml.newPullParser().apply { setInput(context.createPackageContext(pkg, 0).assets.open("$file.xml"), null) } }.getOrNull()
+            ?: return emptyList()
+        val out = ArrayList<String>()
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            if (parser.eventType == XmlPullParser.START_TAG && parser.name == "item") parser.getAttributeValue(null, attr)?.let { out += it }
+        }
+        return out
+    }
 
     /** What this pack draws for this app, from its appfilter (component → drawable name). */
     private fun packIcon(context: Context, pack: Pack, cn: ComponentName): Drawable? {
@@ -69,8 +113,12 @@ object AppIcons {
         val name = map["${cn.packageName}/${cn.className}"]
             ?: map.entries.firstOrNull { it.key.startsWith(cn.packageName + "/") }?.value
             ?: return null
-        val id = res.getIdentifier(name, "drawable", pack.packageName).takeIf { it != 0 }
-            ?: res.getIdentifier(name, "mipmap", pack.packageName).takeIf { it != 0 } ?: return null
+        return drawableNamed(res, pack.packageName, name)
+    }
+
+    private fun drawableNamed(res: Resources, pkg: String, name: String): Drawable? {
+        val id = res.getIdentifier(name, "drawable", pkg).takeIf { it != 0 }
+            ?: res.getIdentifier(name, "mipmap", pkg).takeIf { it != 0 } ?: return null
         // A pack picture at its own pixel size. Asking for it at the phone's density would blow a
         // 1024 px icon kept in a low-density folder up to 4096 px (64 MB), enough to crash the app.
         BitmapFactory.decodeResource(res, id, BitmapFactory.Options().apply { inScaled = false })?.let { return BitmapDrawable(res, capped(it)) }

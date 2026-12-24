@@ -67,7 +67,9 @@ object Pipeline {
             var gy = (if (y > 0) g[i - S] else g[i]) - (if (y < S - 1) g[i + S] else g[i])
             var m = sqrt(gx * gx + gy * gy)
             if (m < 1e-3f) { gx = x - half; gy = y - half; m = max(1f, sqrt(gx * gx + gy * gy)) }
-            val d = (gx * lx + gy * ly) / m
+            // kept within −1…1: rounding can push it a hair past, and a negative number to a
+            // fractional power is not a number, which broke every drawing with Focus above 1
+            val d = ((gx * lx + gy * ly) / m).coerceIn(-1f, 1f)
             // the opposite highlight is a tighter glint, as on Apple's icons
             val f = max(((1 + d) / 2).pow(r.focus), r.far * ((1 - d) / 2).pow(3 * r.focus))
             val al = band[i] / 255f * (floorV + (r.bright - floorV) * f)

@@ -114,8 +114,7 @@ fun EditorScreen(model: EditorModel, primary: PrimaryActions, startWithChooser: 
     if (choosing) {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             StartChooser(
-                onPicked = { bmp, name, _ -> choosing = false; model.use(bmp, name) },
-                onReopen = { e -> choosing = false; model.reopen(e) },
+                onPicked = { bmp, name -> choosing = false; model.use(bmp, name) },
                 target = target,
                 onPhotos = photos,
                 onClose = { choosing = false; if (st.source == null) primary.onCancel?.invoke() },

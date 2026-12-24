@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">IconAuto</string>
+    <string name="current_icon_service">IconAuto: icon in use now</string>
+    <string name="current_icon_service_description">When you change an icon in Nova (Edit, then tap the icon), IconAuto takes the icon shown in Nova\'s Edit box, so it can start from the icon the app or folder uses now. It only looks at Nova, keeps just that one icon on this phone, and sends nothing anywhere.</string>
 </resources>

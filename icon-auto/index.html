@@ -428,7 +428,7 @@
         gx=(x>0?G[i-1]:G[i])-(x<S-1?G[i+1]:G[i]); gy=(y>0?G[i-S]:G[i])-(y<S-1?G[i+S]:G[i]);
         m=Math.sqrt(gx*gx+gy*gy);
         if(m<1e-3){ gx=x-half; gy=y-half; m=Math.sqrt(gx*gx+gy*gy)||1; }
-        d=(gx*Lx+gy*Ly)/m;
+        d=(gx*Lx+gy*Ly)/m; d=d>1?1:d<-1?-1:d;   // rounding can push it a hair past ±1, and pow() of a negative is NaN
         // the opposite highlight is a tighter glint, as on Apple's icons
         f=Math.max(Math.pow((1+d)/2,opt.focus), opt.far*Math.pow((1-d)/2,3*opt.focus));
         inten=floor+(opt.bright-floor)*f;

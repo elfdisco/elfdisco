@@ -32,7 +32,7 @@ apps must reproduce the same pipeline so output matches across all three.
    `gaussBlur(A, σ = max(1.5, thick × S))`: `gx = G[x−1] − G[x+1]`, `gy = G[y−1] − G[y+1]` (edge pixels
    repeat), normalised; if its length is under 0.001, use the direction from the canvas centre.
    The light comes from `angle` degrees (0 top, −45 top-left, +90 right): `L = (sin a, −cos a)`.
-   With `d = n·L`: `f = max(((1+d)/2)^focus, far · ((1−d)/2)^(3·focus))` (the opposite highlight is a
+   With `d = n·L` (clamped to −1…1; rounding can push it past, and a negative to a fractional power is NaN): `f = max(((1+d)/2)^focus, far · ((1−d)/2)^(3·focus))` (the opposite highlight is a
    tighter glint, as on Apple's icons) and
    `inten = floor + (bright − floor) · f`, `floor = bright × even`.
    A flat side is lit evenly and the corners pick up the angle, as on Apple's icons. `focus` gathers

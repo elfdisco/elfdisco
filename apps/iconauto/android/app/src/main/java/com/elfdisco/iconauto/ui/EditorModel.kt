@@ -7,7 +7,6 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.elfdisco.iconauto.core.CrashLog
-import com.elfdisco.iconauto.core.History
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.elfdisco.iconauto.core.IconRenderer
@@ -83,25 +82,15 @@ class EditorModel(app: Application) : AndroidViewModel(app) {
     fun reset() = edit { _state.value.mode.preset }
     fun clearError() = _state.update { it.copy(error = null) }
 
-    /** The full-size result, for saving, sharing or handing back. Each one goes into [History]. */
+    /** The full-size result, for saving, sharing or handing back. */
     suspend fun final(side: Int = 1024): Bitmap? {
         val s = _state.value
         val src = s.source ?: return null
         val bmp = runCatching { drawing.withLock { withContext(Dispatchers.Default) { IconRenderer.render(src, side, s.recipe, IconRenderer.shape(getApplication())) } } }
             .onFailure { CrashLog.write(getApplication(), it); _state.update { st -> st.copy(error = "Couldn't make the icon.") } }.getOrNull() ?: return null
-        withContext(Dispatchers.IO) { runCatching { History.add(getApplication(), src, s.mode, s.recipe, bmp) } }
         return bmp
     }
 
-    /** Reopen an icon made earlier, from its original picture with the settings it had. */
-    fun reopen(e: History.Entry) {
-        viewModelScope.launch {
-            val bmp = withContext(Dispatchers.IO) { e.source() } ?: return@launch
-            _state.update { it.copy(source = Source(bmp, e.name), mode = e.mode, recipes = it.recipes + (e.mode to e.recipe),
-                preview = null, loading = false, error = null) }
-            save()
-        }
-    }
 
     fun fileName(): String {
         val s = _state.value

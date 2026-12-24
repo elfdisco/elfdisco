@@ -71,7 +71,8 @@ enum Renderer {
                 var gy = (y > 0 ? G[i - S] : G[i]) - (y < S - 1 ? G[i + S] : G[i])
                 var m = (gx * gx + gy * gy).squareRoot()
                 if m < 1e-3 { gx = Float(x) - half; gy = Float(y) - half; m = max(1, (gx * gx + gy * gy).squareRoot()) }
-                let d = (gx * Lx + gy * Ly) / m
+                // kept within −1…1: rounding can push it a hair past, and pow of a negative number is NaN
+                let d = min(1, max(-1, (gx * Lx + gy * Ly) / m))
                 // the opposite highlight is a tighter glint, as on Apple's icons
                 let f = max(pow((1 + d) / 2, focus), far * pow((1 - d) / 2, 3 * focus))
                 let a = band[i] / 255 * (floor + (bright - floor) * f)
