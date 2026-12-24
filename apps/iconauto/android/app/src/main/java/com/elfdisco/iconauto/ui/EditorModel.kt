@@ -46,7 +46,7 @@ class EditorModel(app: Application) : AndroidViewModel(app) {
             state.map { it.source to it.recipe }.distinctUntilChanged().collectLatest { (src, r) ->
                 if (src == null) return@collectLatest
                 delay(16)
-                val bmp = withContext(Dispatchers.Default) { IconRenderer.render(src, PREVIEW, r) }
+                val bmp = withContext(Dispatchers.Default) { IconRenderer.render(src, PREVIEW, r, IconRenderer.shape(getApplication())) }
                 _state.update { it.copy(preview = bmp) }
             }
         }
@@ -78,7 +78,7 @@ class EditorModel(app: Application) : AndroidViewModel(app) {
     suspend fun final(side: Int = 1024): Bitmap? {
         val s = _state.value
         val src = s.source ?: return null
-        return withContext(Dispatchers.Default) { IconRenderer.render(src, side, s.recipe) }
+        return withContext(Dispatchers.Default) { IconRenderer.render(src, side, s.recipe, IconRenderer.shape(getApplication())) }
     }
 
     fun fileName(): String {

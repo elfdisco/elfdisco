@@ -5,6 +5,8 @@ import Foundation
 let args = CommandLine.arguments
 guard args.count == 3 else { print("usage: parity <input.png> <outdir>"); exit(2) }
 let src = try IconIO.load(URL(fileURLWithPath: args[1]))
+Renderer.AppleShape.url = URL(fileURLWithPath: args[1]).deletingLastPathComponent().appendingPathComponent("../../shape/apple-shape.png")
+guard Renderer.AppleShape.mask != nil else { print("apple-shape.png not found"); exit(1) }
 let out = URL(fileURLWithPath: args[2])
 for mode in Mode.allCases {
     let t = Date()

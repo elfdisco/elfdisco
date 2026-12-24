@@ -14,6 +14,14 @@ struct SettingsPanel: View {
 
                 SettingsGroup("Layout") {
                     SliderRow("Icon size", value: $editor.recipe.size, in: 0.6...1.0) { "\(fmt($0 * 100, 1))%" }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Shape").font(.callout).foregroundStyle(.secondary)
+                        Picker("Shape", selection: $editor.recipe.apple) {
+                            Text("Apple icon").tag(true)
+                            Text("As it comes").tag(false)
+                        }
+                        .pickerStyle(.segmented).labelsHidden()
+                    }
                     SliderRow("Zoom artwork", value: $editor.recipe.zoom, in: 1...1.6, help: "Enlarges the picture inside the icon's outline") { "\(Int(($0 * 100).rounded()))%" }
                 }
                 SettingsGroup("Edge light") {

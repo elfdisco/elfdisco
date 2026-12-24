@@ -1,4 +1,6 @@
 import CoreGraphics
+import Foundation
+import ImageIO
 
 /// The IconAuto pipeline, step for step the same as `render()` in `icon-auto/index.html`
 /// (see `icon-auto/design/README.md`). It works on premultiplied pixels, which gives the same
@@ -33,6 +35,19 @@ enum Renderer {
             }
         }
 
+        // Apple shape: cut to the iOS / macOS icon outline, sized to the artwork's square
+        if r.apple, let mask = AppleShape.mask {
+            let cw = (Double(S) * r.size + 0.5).rounded(.down), o = ((Double(S) - cw) / 2 + 0.5).rounded(.down)
+            for y in 0..<S {
+                for x in 0..<S where px[(y * S + x) * 4 + 3] > 0 {
+                    let m = AppleShape.at(mask, x, y, o, cw)
+                    guard m < 1 else { continue }
+                    let k = (y * S + x) * 4
+                    for c in 0..<4 { px[k + c] = clamp(Float(px[k + c]) * m) }
+                }
+            }
+        }
+
         // 2. shape
         var A = [Float](repeating: 0, count: N)
         for i in 0..<N { A[i] = Float(px[i * 4 + 3]) }
@@ -57,7 +72,8 @@ enum Renderer {
                 var m = (gx * gx + gy * gy).squareRoot()
                 if m < 1e-3 { gx = Float(x) - half; gy = Float(y) - half; m = max(1, (gx * gx + gy * gy).squareRoot()) }
                 let d = (gx * Lx + gy * Ly) / m
-                let f = max(pow((1 + d) / 2, focus), far * pow((1 - d) / 2, focus))
+                // the opposite highlight is a tighter glint, as on Apple's icons
+                let f = max(pow((1 + d) / 2, focus), far * pow((1 - d) / 2, 3 * focus))
                 let a = band[i] / 255 * (floor + (bright - floor) * f)
                 guard a > 0 else { continue }
                 let k = i * 4, al = Float(px[k + 3])
@@ -79,6 +95,28 @@ enum Renderer {
             }
         }
         return ctx.makeImage()
+    }
+
+    /// Apple's icon outline at 1024 px (`icon-auto/shape/apple-shape.png`, taken from Apple's own icons).
+    enum AppleShape {
+        nonisolated(unsafe) static var url: URL? = Bundle.main.url(forResource: "apple-shape", withExtension: "png")
+        static let mask: [UInt8]? = {
+            guard let url, let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let img = CGImageSourceCreateImageAtIndex(src, 0, nil),
+                  let ctx = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 1024,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue),
+                  let data = ctx.data else { return nil }
+            ctx.draw(img, in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
+            return Array(UnsafeBufferPointer(start: data.bindMemory(to: UInt8.self, capacity: 1024 * 1024), count: 1024 * 1024))
+        }()
+        /// Bilinear sample for output pixel (x, y) when the outline fills the square at o…o+cw (as the web tool's shapeAt).
+        static func at(_ m: [UInt8], _ x: Int, _ y: Int, _ o: Double, _ cw: Double) -> Float {
+            let u = (Double(x) + 0.5 - o) / cw * 1024 - 0.5, v = (Double(y) + 0.5 - o) / cw * 1024 - 0.5
+            if u <= -1 || v <= -1 || u >= 1024 || v >= 1024 { return 0 }
+            let x0 = Int(u.rounded(.down)), y0 = Int(v.rounded(.down)), fx = Float(u - Double(x0)), fy = Float(v - Double(y0))
+            func g(_ a: Int, _ b: Int) -> Float { (a < 0 || b < 0 || a > 1023 || b > 1023) ? 0 : Float(m[b * 1024 + a]) }
+            return ((g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy) / 255
+        }
     }
 
     /// Where the whole source goes so its artwork box is size × S, centred, enlarged by zoom.

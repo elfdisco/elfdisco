@@ -17,6 +17,9 @@ import org.junit.Test
  */
 class PipelineTest {
     private fun res(name: String) = ImageIO.read(javaClass.classLoader!!.getResourceAsStream(name))
+    private val shape: ByteArray by lazy {
+        val img = res("apple-shape.png"); ByteArray(1024 * 1024) { (img.raster.getSample(it % 1024, it / 1024, 0)).toByte() }
+    }
 
     private fun render(src: BufferedImage, r: Recipe, S: Int = 1024): ByteArray {
         val argb = IntArray(src.width * src.height).also { src.getRGB(0, 0, src.width, src.height, it, 0, src.width) }
@@ -36,6 +39,7 @@ class PipelineTest {
             val k = (y * S + x) * 4
             for (c in 0..3) px[k + c] = p[c].toByte()
         }
+        if (r.apple) Pipeline.applyShape(px, S, r.size, shape)
         Pipeline.apply(px, S, r)
         return px
     }

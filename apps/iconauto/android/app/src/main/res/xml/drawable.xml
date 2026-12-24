@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- IconAuto makes icons on the fly, so it has no built-in icons. Nova needs this file to list it,
+     and shows the heading below; its open button (top right) then opens IconAuto's own picker. -->
+<resources>
+    <version>1</version>
+    <category title="Tap ↗ to open IconAuto" />
+</resources>

@@ -22,16 +22,17 @@ data class Recipe(
     val angle: Float = 0f,  // where the light comes from, degrees: 0 top, −45 top-left, 90 right
     val focus: Float = 1f,  // how tightly the light gathers where it lands (1 wide … 4 a tight glint)
     val far: Float = 0f,    // a second highlight on the opposite edge (1 = as bright as the near one)
+    val apple: Boolean = true, // cut to Apple's icon outline (iOS and macOS share it); false = keep the picture's own
 ) {
     /** For saving. New values go on the end, so settings saved by an older version still load. */
-    fun values() = listOf(size, zoom, bright, even, thick, soft, shop, shbl, shoff, angle, focus, far)
+    fun values() = listOf(size, zoom, bright, even, thick, soft, shop, shbl, shoff, angle, focus, far, if (apple) 1f else 0f)
     companion object {
         /** Launchers draw other apps' icons edge to edge, so the art is as big as the shadow allows. */
         val WEB = Recipe(0.95f, 1f, 0.30f, 0.70f, 0.006f, 0.004f, 0.30f, 0.016f, 0.005f)
         /** Apple's macOS grid: 824 × 824 body on 1024, shadow black 30%, σ 10 px, 10 px down. */
         val MAC = Recipe(824f / 1024, 1f, 0.26f, 0.75f, 0.006f, 0.004f, 0.30f, 20f / 1024, 10f / 1024)
         fun of(v: List<Float>) = Recipe(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8],
-            v.getOrElse(9) { 0f }, v.getOrElse(10) { 1f }, v.getOrElse(11) { 0f })
+            v.getOrElse(9) { 0f }, v.getOrElse(10) { 1f }, v.getOrElse(11) { 0f }, v.getOrElse(12) { 1f } > 0.5f)
     }
 }
 
@@ -67,7 +68,8 @@ object Pipeline {
             var m = sqrt(gx * gx + gy * gy)
             if (m < 1e-3f) { gx = x - half; gy = y - half; m = max(1f, sqrt(gx * gx + gy * gy)) }
             val d = (gx * lx + gy * ly) / m
-            val f = max(((1 + d) / 2).pow(r.focus), r.far * ((1 - d) / 2).pow(r.focus))
+            // the opposite highlight is a tighter glint, as on Apple's icons
+            val f = max(((1 + d) / 2).pow(r.focus), r.far * ((1 - d) / 2).pow(3 * r.focus))
             val al = band[i] / 255f * (floorV + (r.bright - floorV) * f)
             if (al <= 0f) continue
             val k = i * 4
@@ -171,6 +173,26 @@ object Pipeline {
         for (y in 0 until h) for (x in 0 until w) if ((argb[y * w + x] ushr 24) >= 128) {
             if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
         return if (x1 < 0) intArrayOf(0, 0, w, h) else intArrayOf(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+    }
+
+    /**
+     * Apple shape: cut the fitted art (premultiplied RGBA) to Apple's icon outline, sized to the
+     * artwork's square. [mask] is `apple-shape.png`, 1024 × 1024 grey. Same sums as `shapeAt` on the web.
+     */
+    fun applyShape(px: ByteArray, S: Int, size: Float, mask: ByteArray) {
+        val cw = (S * size.toDouble()).roundToInt().toDouble(); val o = ((S - cw) / 2).roundToInt().toDouble()
+        fun g(a: Int, b: Int) = if (a < 0 || b < 0 || a > 1023 || b > 1023) 0f else (mask[b * 1024 + a].toInt() and 0xFF).toFloat()
+        for (y in 0 until S) for (x in 0 until S) {
+            val k = (y * S + x) * 4
+            if (px[k + 3].toInt() == 0) continue
+            val u = (x + 0.5 - o) / cw * 1024 - 0.5; val v = (y + 0.5 - o) / cw * 1024 - 0.5
+            val m = if (u <= -1 || v <= -1 || u >= 1024 || v >= 1024) 0f else {
+                val x0 = floor(u).toInt(); val y0 = floor(v).toInt(); val fx = (u - x0).toFloat(); val fy = (v - y0).toFloat()
+                ((g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy) / 255f
+            }
+            if (m >= 1f) continue
+            for (c in 0..3) px[k + c] = clamp((px[k + c].toInt() and 0xFF) * m)
+        }
     }
 
     /** Zoom: keep the zoomed picture only inside the outline of the unzoomed one (premultiplied RGBA). */

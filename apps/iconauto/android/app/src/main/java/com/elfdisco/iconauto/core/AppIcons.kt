@@ -7,11 +7,13 @@ import android.content.pm.LauncherApps
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Process
 import android.util.DisplayMetrics
 import android.util.Xml
+import androidx.core.graphics.drawable.toBitmap
 import org.xmlpull.v1.XmlPullParser
 
 /**
@@ -89,14 +91,24 @@ object AppIcons {
     }
 
     /**
-     * A picture to edit. A pack's bitmap is used at its own size (so a small one is flagged as
-     * soft); the phone's own adaptive and vector icons are drawn at 1024 px, in the phone's icon shape.
+     * A picture to edit. An app's own (adaptive) icon is drawn at 1024 px as a full square, without
+     * the phone's mask, so the Apple shape can be cut from it cleanly. A pack's bitmap is used at its
+     * own size (so a small one is flagged as soft).
      */
     fun bitmap(d: Drawable): Bitmap {
         if (d is BitmapDrawable && d.bitmap != null) return d.bitmap.copy(Bitmap.Config.ARGB_8888, false)
         val side = 1024
         return Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also { b ->
-            d.setBounds(0, 0, side, side); d.draw(Canvas(b))
+            val c = Canvas(b)
+            if (d is AdaptiveIconDrawable) {
+                // the layers are 108 dp; the icon you see is the middle 72 dp, so draw them half as big again, centred
+                val pad = side / 4
+                for (layer in listOfNotNull(d.background, d.foreground)) { layer.setBounds(-pad, -pad, side + pad, side + pad); layer.draw(c) }
+            } else { d.setBounds(0, 0, side, side); d.draw(c) }
         }
     }
+
+    /** A small picture for the chooser, the way it will start out: an adaptive icon as a full square. */
+    fun thumbnail(d: Drawable, side: Int = 192): Bitmap = if (d is AdaptiveIconDrawable)
+        Bitmap.createScaledBitmap(bitmap(d), side, side, true) else d.toBitmap(side, side)
 }

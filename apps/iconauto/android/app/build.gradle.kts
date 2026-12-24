@@ -22,8 +22,8 @@ android {
         applicationId = "com.elfdisco.iconauto"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     signingConfigs {
@@ -54,6 +54,9 @@ android {
     buildFeatures { compose = true }
     // the test icon and the web tool's output for it, for the renderer test
     sourceSets["test"].resources.srcDir("../../../../icon-auto/design/test")
+    // Apple's icon outline, shared with the web tool and the Mac app
+    sourceSets["main"].assets.srcDir("../../../../icon-auto/shape")
+    sourceSets["test"].resources.srcDir("../../../../icon-auto/shape")
 }
 
 dependencies {

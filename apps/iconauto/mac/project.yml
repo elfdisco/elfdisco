@@ -13,6 +13,8 @@ targets:
     platform: macOS
     sources:
       - path: IconAuto
+      - path: ../../../icon-auto/shape/apple-shape.png
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: IconAuto

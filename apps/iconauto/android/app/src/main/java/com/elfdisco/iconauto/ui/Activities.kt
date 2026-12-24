@@ -2,6 +2,9 @@ package com.elfdisco.iconauto.ui
 
 import android.app.Activity
 import android.content.ClipData
+import android.content.ComponentName
+import android.graphics.Bitmap
+import android.util.Log
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -62,10 +65,11 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Opened by a launcher's "change icon → choose image" (in Nova: Edit → tap the icon → Gallery
- * apps → IconAuto). The launcher doesn't say which app it is changing, so this opens on the list
- * of apps: pick the app, then its own icon or an icon pack's version (or a picture from Photos),
- * adjust it, and "Use this icon" hands the finished icon straight back to the launcher.
+ * Opened by a launcher to change one app's icon: as an icon pack's picker (Nova: Edit → tap the
+ * icon → IconAuto in the list; also launchers that use the ADW pick-icon request) or as a
+ * "choose image" app (Nova's Gallery apps). It opens on the list of apps, or straight on the app
+ * if the launcher says which one; pick its own icon or an icon pack's version (or a picture),
+ * adjust it, and "Use this icon" hands the finished icon back to the launcher, which applies it.
  */
 class PickActivity : ComponentActivity() {
     private val model: EditorModel by viewModels()
@@ -81,14 +85,35 @@ class PickActivity : ComponentActivity() {
                 model.final()?.let { bmp ->
                     val file = IconRenderer.cacheFile(this, bmp, model.fileName())
                     val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+                    // a file for "choose image" launchers, and one picture in the reply for icon-pack
+                    // pickers (Nova reads "icon"). The whole reply must stay well under 1 MB or it
+                    // never arrives: 288 px is 330 KB.
+                    val small = Bitmap.createScaledBitmap(bmp, 288, 288, true)
                     val result = Intent().setDataAndType(uri, "image/png").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        .putExtra("icon", small).putExtra(Intent.EXTRA_STREAM, uri)
                         .apply { clipData = ClipData.newRawUri(file.name, uri) }
+                    Log.i("IconAuto", "returning icon ${small.width}x${small.height} and $uri to ${callingPackage ?: "?"} for ${intent.action}")
                     setResult(Activity.RESULT_OK, result)
                     finish()
                 }
             },
             onCancel = { finish() },
         )
-        setContent { IconAutoTheme { EditorScreen(model, actions, startWithChooser = true) } }
+        setContent { IconAutoTheme { EditorScreen(model, actions, startWithChooser = true, target = targetPackage(intent)) } }
+    }
+
+    /** Some launchers say which app they are changing; look for a component or package among the extras. */
+    @Suppress("DEPRECATION")
+    private fun targetPackage(i: Intent): String? {
+        val extras = i.extras ?: return null
+        Log.i("IconAuto", "opened by ${callingPackage ?: "?"} with ${i.action}, extras: " + extras.keySet().joinToString { "$it=${extras.get(it)}" })
+        for (key in extras.keySet()) {
+            when (val v = extras.get(key)) {
+                is ComponentName -> return v.packageName
+                is Intent -> v.component?.let { return it.packageName }
+                is String -> if (v != packageName && runCatching { packageManager.getPackageInfo(v.substringBefore('/'), 0) }.isSuccess) return v.substringBefore('/')
+            }
+        }
+        return null
     }
 }

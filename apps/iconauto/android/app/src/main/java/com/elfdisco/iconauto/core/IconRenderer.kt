@@ -30,7 +30,14 @@ class Source(val bitmap: Bitmap, val name: String) {
 }
 
 object IconRenderer {
-    fun render(src: Source, side: Int, recipe: Recipe): Bitmap {
+    /** Apple's icon outline, from the app's assets (shared with the web tool and the Mac app). */
+    @Volatile private var mask: ByteArray? = null
+    fun shape(context: Context): ByteArray = mask ?: context.assets.open("apple-shape.png").use { BitmapFactory.decodeStream(it) }!!.let { b ->
+        val p = IntArray(1024 * 1024); b.getPixels(p, 0, 1024, 0, 0, 1024, 1024)
+        ByteArray(p.size) { ((p[it] shr 16) and 0xFF).toByte() }
+    }.also { mask = it }
+
+    fun render(src: Source, side: Int, recipe: Recipe, shape: ByteArray): Bitmap {
         val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888, true, src.colorSpace)
         fun draw(zoom: Float): ByteArray {
             val (dx, dy, dw, dh) = Pipeline.place(src.bitmap.width, src.bitmap.height, src.box, side, recipe.size, zoom).toList()
@@ -41,6 +48,7 @@ object IconRenderer {
         }
         var px = draw(1f)
         if (recipe.zoom > 1.0005f) px = draw(recipe.zoom).also { Pipeline.clipToOutline(px, it) }
+        if (recipe.apple) Pipeline.applyShape(px, side, recipe.size, shape)
         Pipeline.apply(px, side, recipe)
         out.copyPixelsFromBuffer(ByteBuffer.wrap(px))
         return out

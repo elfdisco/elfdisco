@@ -102,7 +102,7 @@ enum class Backdrop(val title: String) { BOTH("Dark and light"), DARK("Dark"), L
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditorScreen(model: EditorModel, primary: PrimaryActions, startWithChooser: Boolean = false) {
+fun EditorScreen(model: EditorModel, primary: PrimaryActions, startWithChooser: Boolean = false, target: String? = null) {
     val st by model.state.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
     var choosing by rememberSaveable { mutableStateOf(startWithChooser) }
@@ -114,7 +114,8 @@ fun EditorScreen(model: EditorModel, primary: PrimaryActions, startWithChooser: 
     if (choosing) {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             StartChooser(
-                onPicked = { bmp, name -> choosing = false; model.use(bmp, name) },
+                onPicked = { bmp, name, _ -> choosing = false; model.use(bmp, name) },
+                target = target,
                 onPhotos = photos,
                 onClose = { choosing = false; if (st.source == null) primary.onCancel?.invoke() },
             )
@@ -299,6 +300,12 @@ private fun Settings(r: Recipe, mode: Mode, isDefault: Boolean, edit: ((Recipe) 
          else "As big as the apps around it, with an edge light so dark icons hold their shape.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Group("Layout")
+    Text("Shape", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        listOf(true to "Apple icon", false to "As it comes").forEachIndexed { i, (a, label) ->
+            SegmentedButton(selected = r.apple == a, onClick = { edit { it.copy(apple = a) } }, shape = SegmentedButtonDefaults.itemShape(i, 2), colors = segColors()) { Text(label) }
+        }
+    }
     SliderRow("Icon size", r.size, 0.6f..1f, "%.1f%%".format(r.size * 100)) { v -> edit { it.copy(size = v) } }
     SliderRow("Zoom artwork", r.zoom, 1f..1.6f, "${(r.zoom * 100).roundToInt()}%") { v -> edit { it.copy(zoom = v) } }
     Group("Edge light")
@@ -359,6 +366,7 @@ private fun BottomButtons(model: EditorModel, p: PrimaryActions) {
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
         Column(Modifier.navigationBarsPadding()) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 p.onUse?.let { use ->
                     Button(onClick = { run(use) }, enabled = !busy, modifier = Modifier.weight(1f).height(52.dp)) {

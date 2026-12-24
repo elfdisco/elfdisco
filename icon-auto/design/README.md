@@ -18,6 +18,11 @@ apps must reproduce the same pipeline so output matches across all three.
    **Zoom** (> 1): draw the source again with `s × zoom` about the same centre and keep it only
    inside the unzoomed outline: alpha = outline α × zoomed α (premultiplied: every channel × outline α).
    The outline, edge light and shadow stay where they were; only the picture grows.
+   **Apple shape** (`apple`, on by default): multiply alpha by Apple's icon outline,
+   `shape/apple-shape.png` (1024 grey, taken from Apple's own icons; iOS and macOS share it),
+   stretched over the square `cw × cw` at `round((S − cw)/2)`, read with bilinear sampling:
+   `u = (x + 0.5 − o)/cw · 1024 − 0.5`, `v` likewise, 0 outside. A square or Android-shaped source
+   comes out as an Apple icon; off keeps the picture's own outline.
 2. **Shape**: alpha channel A of the fitted art.
 3. **Erode**: A eroded by `round(thick × S)` px (separable min filter, square element).
 4. **Band**: `max(0, A − eroded)` — a ring hugging the inside edge. (Earlier bug: this
@@ -27,7 +32,8 @@ apps must reproduce the same pipeline so output matches across all three.
    `gaussBlur(A, σ = max(1.5, thick × S))`: `gx = G[x−1] − G[x+1]`, `gy = G[y−1] − G[y+1]` (edge pixels
    repeat), normalised; if its length is under 0.001, use the direction from the canvas centre.
    The light comes from `angle` degrees (0 top, −45 top-left, +90 right): `L = (sin a, −cos a)`.
-   With `d = n·L`: `f = max(((1+d)/2)^focus, far · ((1−d)/2)^focus)` and
+   With `d = n·L`: `f = max(((1+d)/2)^focus, far · ((1−d)/2)^(3·focus))` (the opposite highlight is a
+   tighter glint, as on Apple's icons) and
    `inten = floor + (bright − floor) · f`, `floor = bright × even`.
    A flat side is lit evenly and the corners pick up the angle, as on Apple's icons. `focus` gathers
    the light toward where it lands; `far` adds the second highlight on the opposite edge.
@@ -52,6 +58,7 @@ screenshots) is processed and saved as Display P3; anything else as sRGB.
 |---|---|---|---|
 | size  | art's box as fraction of canvas | 0.95 | 824/1024 (Apple grid) |
 | zoom  | picture inside the outline | 1 | 1 |
+| apple | cut to Apple's icon outline | on | on |
 | angle | light direction, degrees | 0 | 0 |
 | focus | how tightly the light gathers | 1 | 1 |
 | far   | opposite-edge highlight | 0 | 0 |

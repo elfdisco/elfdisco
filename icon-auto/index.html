@@ -87,6 +87,9 @@
   .ctl .lab b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
   input[type=range]{width:100%;accent-color:var(--claret);margin:0}
 
+  .segline{display:flex;gap:6px}
+  .segline button{flex:1;border:1px solid var(--field-line);background:var(--field);color:var(--soft);font:600 .82rem Inter,sans-serif;padding:7px;border-radius:8px;cursor:pointer}
+  .segline button.on{border-color:var(--claret);color:var(--claret)}
   .btn{font-family:inherit;font-weight:600;font-size:.95rem;background:var(--claret);color:var(--btn-ink);border:none;border-radius:10px;padding:11px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
   .btn:hover{background:var(--claret-deep)}
   .btn:disabled{opacity:.5;cursor:default}
@@ -162,6 +165,13 @@
           <div class="ctl">
             <div class="lab"><span>Icon size</span><b id="v_size"></b></div>
             <input type="range" id="size" min="0.60" max="1.00" step="0.001">
+          </div>
+          <div class="ctl">
+            <div class="lab"><span>Shape</span></div>
+            <div class="segline" id="shapeSeg">
+              <button data-apple="1" class="on">Apple icon</button>
+              <button data-apple="0">As it comes</button>
+            </div>
           </div>
           <div class="ctl">
             <div class="lab"><span>Zoom artwork</span><b id="v_zoom"></b></div>
@@ -251,8 +261,8 @@
   var PRESET={
     // Android: launchers draw other apps' icons edge to edge, so the art is as big as the shadow allows
     // (about 25 px of margin at 1024, so the shadow fades out before the edge instead of being cut off)
-    web:{ size:0.95, zoom:1, bright:0.30, even:0.70, angle:0, focus:1, far:0, thick:0.006, soft:0.004, shop:0.30, shbl:0.016, shoff:0.005 },
-    mac:{ size:824/1024, zoom:1, bright:0.26, even:0.75, angle:0, focus:1, far:0, thick:0.006, soft:0.004, shop:0.30, shbl:20/1024, shoff:10/1024 }
+    web:{ size:0.95, zoom:1, apple:true, bright:0.30, even:0.70, angle:0, focus:1, far:0, thick:0.006, soft:0.004, shop:0.30, shbl:0.016, shoff:0.005 },
+    mac:{ size:824/1024, zoom:1, apple:true, bright:0.26, even:0.75, angle:0, focus:1, far:0, thick:0.006, soft:0.004, shop:0.30, shbl:20/1024, shoff:10/1024 }
   };
   var mode="web";
   var o=Object.assign({},PRESET.web);
@@ -363,6 +373,20 @@
     return {canvas:c, ctx:x, data:(cs==="display-p3" ? x.getImageData(0,0,S,S,{colorSpace:"display-p3"}) : x.getImageData(0,0,S,S))};
   }
 
+  // The Apple icon outline at 1024 px (shape/apple-shape.png, taken from Apple's own icons), read with
+  // bilinear sampling so every size and every app gets the same edge.
+  var SHAPE=null;
+  (function(){ var im=new Image(); im.onload=function(){ var c=document.createElement("canvas"); c.width=c.height=1024;
+    var x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(im,0,0); var d=x.getImageData(0,0,1024,1024).data;
+    SHAPE=new Uint8Array(1024*1024); for(var i=0;i<SHAPE.length;i++) SHAPE[i]=d[i*4]; schedule(); }; im.src="shape/apple-shape.png"; })();
+  function shapeAt(x,y,o0,cw){
+    var u=(x+0.5-o0)/cw*1024-0.5, v=(y+0.5-o0)/cw*1024-0.5;
+    if(u<=-1||v<=-1||u>=1024||v>=1024) return 0;
+    var x0=Math.floor(u), y0=Math.floor(v), fx=u-x0, fy=v-y0;
+    function g(a,b){ return (a<0||b<0||a>1023||b>1023) ? 0 : SHAPE[b*1024+a]; }
+    return ((g(x0,y0)*(1-fx)+g(x0+1,y0)*fx)*(1-fy)+(g(x0,y0+1)*(1-fx)+g(x0+1,y0+1)*fx)*fy)/255;
+  }
+
   // Render the full composed icon into a fresh canvas of SxS.
   function render(img,S,opt,box){
     box=box||{x:0,y:0,w:img.width,h:img.height};
@@ -371,6 +395,12 @@
     if(opt.zoom>1.0005){
       var zd=drawAt(img,S,place(img,box,S,opt.size,opt.zoom)).data.data;
       for(i=0;i<N*4;i+=4){ px[i]=zd[i]; px[i+1]=zd[i+1]; px[i+2]=zd[i+2]; px[i+3]=Math.round(px[i+3]*zd[i+3]/255); }
+    }
+    // Apple shape: cut the artwork to the iOS / macOS icon outline (the same on both), sized to the
+    // artwork's square. A square or an Android-shaped source comes out as a proper Apple icon.
+    if(opt.apple){
+      var cw=Math.round(S*opt.size), o0=Math.round((S-cw)/2), x, y;
+      for(y=0;y<S;y++) for(x=0;x<S;x++){ i=(y*S+x)*4; if(px[i+3]) px[i+3]=Math.round(px[i+3]*shapeAt(x,y,o0,cw)); }
     }
 
     var A=new Float32Array(N);
@@ -399,7 +429,8 @@
         m=Math.sqrt(gx*gx+gy*gy);
         if(m<1e-3){ gx=x-half; gy=y-half; m=Math.sqrt(gx*gx+gy*gy)||1; }
         d=(gx*Lx+gy*Ly)/m;
-        f=Math.max(Math.pow((1+d)/2,opt.focus), opt.far*Math.pow((1-d)/2,opt.focus));
+        // the opposite highlight is a tighter glint, as on Apple's icons
+        f=Math.max(Math.pow((1+d)/2,opt.focus), opt.far*Math.pow((1-d)/2,3*opt.focus));
         inten=floor+(opt.bright-floor)*f;
         a=(bandB[i]/255)*inten;
         if(a>0){ k=i*4; ia=1-a; wl=255*a;
@@ -433,7 +464,7 @@
   function schedule(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; draw(); }); }
   function draw(){
     pvx.clearRect(0,0,PREV,PREV);
-    if(!srcImg) return;
+    if(!srcImg || !SHAPE) return;
     var c=render(srcImg,PREV,o,srcBox);
     pvx.drawImage(c,0,0);
   }
@@ -459,7 +490,9 @@
     ["shbl","v_shbl",function(x){return (x*1000).toFixed(0);}],
     ["shoff","v_shoff",function(x){return (x*1000).toFixed(0);}]
   ];
+  document.querySelectorAll("#shapeSeg button").forEach(function(b){ b.onclick=function(){ o.apple=b.dataset.apple==="1"; syncInputs(); schedule(); }; });
   function syncInputs(){
+    document.querySelectorAll("#shapeSeg button").forEach(function(b){ b.classList.toggle("on", (b.dataset.apple==="1")===!!o.apple); });
     bind.forEach(function(b){
       var el=$("#"+b[0]); el.value=o[b[0]]; $("#"+b[1]).textContent=b[2](o[b[0]]);
     });
@@ -535,7 +568,7 @@
 
   // ---- save ----
   $("#saveBtn").onclick=function(){
-    if(!srcImg) return;
+    if(!srcImg || !SHAPE) return;
     var c=render(srcImg,exportPx,o,srcBox);
     c.toBlob(function(blob){
       var a=document.createElement("a");

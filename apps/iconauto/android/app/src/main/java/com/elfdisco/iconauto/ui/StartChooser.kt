@@ -70,11 +70,13 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StartChooser(onPicked: (Bitmap, String) -> Unit, onPhotos: () -> Unit, onClose: () -> Unit) {
+fun StartChooser(onPicked: (Bitmap, String, AppIcons.App) -> Unit, onPhotos: () -> Unit, onClose: () -> Unit, target: String? = null) {
     val context = LocalContext.current
     val apps by produceState<List<AppIcons.App>?>(null) { value = withContext(Dispatchers.IO) { AppIcons.apps(context) } }
     var query by remember { mutableStateOf("") }
     var chosen by remember { mutableStateOf<AppIcons.App?>(null) }
+    // a launcher that says which app it is changing goes straight to that app's icons
+    LaunchedEffect(apps, target) { if (target != null && chosen == null) apps?.firstOrNull { it.component.packageName == target }?.let { chosen = it } }
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
@@ -106,7 +108,7 @@ fun StartChooser(onPicked: (Bitmap, String) -> Unit, onPhotos: () -> Unit, onClo
     chosen?.let { app ->
         VariantSheet(app, onDismiss = { chosen = null }) { bmp ->
             chosen = null
-            onPicked(bmp, app.label)
+            onPicked(bmp, app.label, app)
         }
     }
 }
@@ -134,7 +136,7 @@ private fun VariantSheet(app: AppIcons.App, onDismiss: () -> Unit, onPick: (Bitm
     var variants by remember { mutableStateOf<List<Pair<AppIcons.Variant, ImageBitmap>>?>(null) }
     LaunchedEffect(app) {
         variants = withContext(Dispatchers.IO) {
-            AppIcons.variants(context, app).mapNotNull { v -> runCatching { v to v.drawable.toBitmap(192, 192).asImageBitmap() }.getOrNull() }
+            AppIcons.variants(context, app).mapNotNull { v -> runCatching { v to AppIcons.thumbnail(v.drawable).asImageBitmap() }.getOrNull() }
         }
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -154,7 +156,8 @@ private fun VariantSheet(app: AppIcons.App, onDismiss: () -> Unit, onPick: (Bitm
                     }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         // on a dark tile, so white line-art packs show up too
                         Box(Modifier.size(84.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF2A2B33)), contentAlignment = Alignment.Center) {
-                            Image(img, variant.label, filterQuality = FilterQuality.High, modifier = Modifier.size(68.dp))
+                            // shown in the Apple shape it will be cut to
+                            Image(img, variant.label, filterQuality = FilterQuality.High, modifier = Modifier.size(68.dp).clip(RoundedCornerShape(22)))
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(variant.label, fontSize = 12.sp, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
