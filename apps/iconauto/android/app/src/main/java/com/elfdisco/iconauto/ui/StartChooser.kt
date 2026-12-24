@@ -59,7 +59,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import android.graphics.BitmapFactory
+import androidx.compose.material3.HorizontalDivider
 import com.elfdisco.iconauto.core.AppIcons
+import com.elfdisco.iconauto.core.CrashLog
+import com.elfdisco.iconauto.core.History
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,8 +74,14 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StartChooser(onPicked: (Bitmap, String, AppIcons.App) -> Unit, onPhotos: () -> Unit, onClose: () -> Unit, target: String? = null) {
+fun StartChooser(onPicked: (Bitmap, String, AppIcons.App) -> Unit, onPhotos: () -> Unit, onClose: () -> Unit,
+                 onReopen: (History.Entry) -> Unit = {}, target: String? = null) {
     val context = LocalContext.current
+    val made by produceState<List<Pair<History.Entry, ImageBitmap>>>(emptyList()) {
+        value = withContext(Dispatchers.IO) {
+            History.list(context).mapNotNull { e -> runCatching { e to BitmapFactory.decodeFile(e.result.path).asImageBitmap() }.getOrNull() }
+        }
+    }
     val apps by produceState<List<AppIcons.App>?>(null) { value = withContext(Dispatchers.IO) { AppIcons.apps(context) } }
     var query by remember { mutableStateOf("") }
     var chosen by remember { mutableStateOf<AppIcons.App?>(null) }
@@ -91,6 +101,23 @@ fun StartChooser(onPicked: (Bitmap, String, AppIcons.App) -> Unit, onPhotos: () 
             OutlinedButton(onClick = onPhotos, modifier = Modifier.height(56.dp)) {
                 Icon(Icons.Outlined.PhotoLibrary, null); Spacer(Modifier.width(6.dp)); Text("Photos")
             }
+        }
+        // icons made with IconAuto before (for apps and folders alike), newest first: the quickest way back to the one in use
+        if (made.isNotEmpty() && query.isBlank()) {
+            Text("Made with IconAuto", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 6.dp))
+            LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(made, key = { it.first.dir.name }) { (e, img) ->
+                    Column(Modifier.width(84.dp).clip(RoundedCornerShape(12.dp)).clickable { onReopen(e) }.padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Image(img, e.name, filterQuality = FilterQuality.High, modifier = Modifier.size(60.dp))
+                        Spacer(Modifier.height(4.dp))
+                        Text(e.name.replace('-', ' '), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp))
+                    }
+                }
+            }
+            HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
         }
         val list = apps
         if (list == null) {
@@ -134,6 +161,7 @@ private fun VariantSheet(app: AppIcons.App, onDismiss: () -> Unit, onPick: (Bitm
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var variants by remember { mutableStateOf<List<Pair<AppIcons.Variant, ImageBitmap>>?>(null) }
+    var failed by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(app) {
         variants = withContext(Dispatchers.IO) {
             AppIcons.variants(context, app).mapNotNull { v -> runCatching { v to AppIcons.thumbnail(v.drawable).asImageBitmap() }.getOrNull() }
@@ -144,6 +172,7 @@ private fun VariantSheet(app: AppIcons.App, onDismiss: () -> Unit, onPick: (Bitm
             Text(app.label, style = MaterialTheme.typography.titleLarge)
             Text(when (val v = variants) {
                 null -> "Looking in your icon packs…"
+                else if failed != null -> "Couldn't open the $failed picture. Pick another:"
                 else -> if (v.size == 1) "No installed icon pack has this app. Start from its own icon:" else "Pick one to start from:"
             }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
@@ -152,7 +181,11 @@ private fun VariantSheet(app: AppIcons.App, onDismiss: () -> Unit, onPick: (Bitm
             else LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 items(v) { (variant, img) ->
                     Column(Modifier.width(96.dp).clip(RoundedCornerShape(14.dp)).clickable {
-                        scope.launch { onPick(withContext(Dispatchers.Default) { AppIcons.bitmap(variant.drawable) }) }
+                        scope.launch {
+                            // a pack can hold pictures that won't load; say so rather than close the app
+                            val bmp = withContext(Dispatchers.Default) { runCatching { AppIcons.bitmap(variant.drawable) }.onFailure { CrashLog.write(context, it) }.getOrNull() }
+                            if (bmp != null) onPick(bmp) else failed = variant.label
+                        }
                     }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         // on a dark tile, so white line-art packs show up too
                         Box(Modifier.size(84.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF2A2B33)), contentAlignment = Alignment.Center) {

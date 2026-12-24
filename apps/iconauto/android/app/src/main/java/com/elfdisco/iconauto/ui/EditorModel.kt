@@ -6,6 +6,10 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.elfdisco.iconauto.core.CrashLog
+import com.elfdisco.iconauto.core.History
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.elfdisco.iconauto.core.IconRenderer
 import com.elfdisco.iconauto.core.Mode
 import com.elfdisco.iconauto.core.Recipe
@@ -36,6 +40,7 @@ class EditorModel(app: Application) : AndroidViewModel(app) {
         val isDefault get() = recipe == mode.preset
     }
 
+    private val drawing = Mutex()
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(restore())
     val state: StateFlow<State> = _state.asStateFlow()
@@ -46,7 +51,11 @@ class EditorModel(app: Application) : AndroidViewModel(app) {
             state.map { it.source to it.recipe }.distinctUntilChanged().collectLatest { (src, r) ->
                 if (src == null) return@collectLatest
                 delay(16)
-                val bmp = withContext(Dispatchers.Default) { IconRenderer.render(src, PREVIEW, r, IconRenderer.shape(getApplication())) }
+                // one drawing at a time: a cancelled one still runs to the end, so without the lock
+                // dragging a slider could stack up dozens of them and run out of memory
+                val bmp = runCatching { drawing.withLock { withContext(Dispatchers.Default) { IconRenderer.render(src, PREVIEW, r, IconRenderer.shape(getApplication())) } } }
+                    .onFailure { if (it !is kotlinx.coroutines.CancellationException) { CrashLog.write(getApplication(), it); _state.update { s -> s.copy(error = "Couldn't draw that icon.") } } }
+                    .getOrNull() ?: return@collectLatest
                 _state.update { it.copy(preview = bmp) }
             }
         }
@@ -74,11 +83,24 @@ class EditorModel(app: Application) : AndroidViewModel(app) {
     fun reset() = edit { _state.value.mode.preset }
     fun clearError() = _state.update { it.copy(error = null) }
 
-    /** The full-size result, for saving, sharing or handing back. */
+    /** The full-size result, for saving, sharing or handing back. Each one goes into [History]. */
     suspend fun final(side: Int = 1024): Bitmap? {
         val s = _state.value
         val src = s.source ?: return null
-        return withContext(Dispatchers.Default) { IconRenderer.render(src, side, s.recipe, IconRenderer.shape(getApplication())) }
+        val bmp = runCatching { drawing.withLock { withContext(Dispatchers.Default) { IconRenderer.render(src, side, s.recipe, IconRenderer.shape(getApplication())) } } }
+            .onFailure { CrashLog.write(getApplication(), it); _state.update { st -> st.copy(error = "Couldn't make the icon.") } }.getOrNull() ?: return null
+        withContext(Dispatchers.IO) { runCatching { History.add(getApplication(), src, s.mode, s.recipe, bmp) } }
+        return bmp
+    }
+
+    /** Reopen an icon made earlier, from its original picture with the settings it had. */
+    fun reopen(e: History.Entry) {
+        viewModelScope.launch {
+            val bmp = withContext(Dispatchers.IO) { e.source() } ?: return@launch
+            _state.update { it.copy(source = Source(bmp, e.name), mode = e.mode, recipes = it.recipes + (e.mode to e.recipe),
+                preview = null, loading = false, error = null) }
+            save()
+        }
     }
 
     fun fileName(): String {
